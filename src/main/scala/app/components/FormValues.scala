@@ -12,5 +12,8 @@ object FormValues {
     def code: String = trimmed.toUpperCase
     def optional: Option[String] = Option(trimmed).filter(_.nonEmpty)
     def optionalCode: Option[String] = optional.map(_.toUpperCase)
+
+    /** Prefills a field with a value that arrives late, without overwriting what was typed meanwhile. */
+    def prefill(value: String): Unit = field.update(typed => if (typed.trim.isEmpty) value else typed)
   }
 }

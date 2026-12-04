@@ -65,17 +65,21 @@ object TopBar {
     val kindVar = Var[LookupKind](LookupKind.Country)
     val codeVar = Var("")
     val resultVar = Var(Option.empty[LookupResult])
+    val requests = LatestRequest()
 
     def runLookup(): Unit = {
       val code = codeVar.trimmed
-      if (code.isEmpty) resultVar.set(None)
-      else {
+      if (code.isEmpty) {
+        requests.cancel()
+        resultVar.set(None)
+      } else {
+        val isLatest = requests.start()
         val summary = kindVar.now() match {
           case LookupKind.Country => CountriesApi.get(code.toUpperCase).map(c => s"${c.code} — ${c.name}")
           case LookupKind.Airport => AirportsApi.get(code.toUpperCase).map(a => s"${a.iata} — ${a.name}, ${a.city}")
           case LookupKind.Airline => AirlinesApi.get(code.toUpperCase).map(a => s"${a.icao} — ${a.name}")
         }
-        summary.onComplete(response => resultVar.set(Some(LookupResult.of(code, response))))
+        summary.onComplete(response => if (isLatest()) resultVar.set(Some(LookupResult.of(code, response))))
       }
     }
 
@@ -87,6 +91,7 @@ object TopBar {
           cls := "quick-lookup-select",
           onChange.mapToValue --> Observer[String] { v =>
             kindVar.set(LookupKind.fromValue(v))
+            requests.cancel()
             resultVar.set(None)
           },
           LookupKind.values.toList.map(kind => option(value := kind.value, kind.label))

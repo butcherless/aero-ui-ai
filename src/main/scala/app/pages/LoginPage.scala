@@ -58,8 +58,9 @@ object LoginPage {
       }
     }
 
+    // The button is disabled while a login is pending; Enter has to check it.
     def trySubmit(): Unit =
-      if (usernameVar.trimmed.nonEmpty && passwordVar.now().nonEmpty) submit()
+      if (!savingVar.now() && usernameVar.trimmed.nonEmpty && passwordVar.now().nonEmpty) submit()
 
     div(
       cls := "login-page",

@@ -35,17 +35,15 @@ final class PagedLoader[Q, T](
 
   def activeQuery: Q = activeQueryVar.now()
 
-  // Only the most recent load may update the state. Without this, a slow response to an earlier request (an older
-  // debounced search, or a double click on Next) arriving after a newer one would overwrite its results and page number.
-  private var latestRequestId = 0
+  // Only the most recent load may update the state, its results and page number included.
+  private val requests = LatestRequest()
 
   def load(page: Int, query: Q): Unit = {
-    latestRequestId += 1
-    val requestId = latestRequestId
+    val isLatest = requests.start()
     loadingVar.set(true)
     errorVar.set(None)
     fetchPage(page, query).onComplete { result =>
-      if (requestId == latestRequestId) applyResult(page, query, result)
+      if (isLatest()) applyResult(page, query, result)
     }
   }
 

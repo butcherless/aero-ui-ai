@@ -21,4 +21,14 @@ class FormValuesSpec extends AnyFunSpec with Matchers {
     Var(" Iberia Express ").optional shouldBe Some("Iberia Express")
     Var(" ib ").optionalCode shouldBe Some("IB")
   }
+
+  it("prefills a field only while it is still blank") {
+    val cases = List("" -> "ES", "  " -> "ES", "FR" -> "FR")
+    cases.foreach {
+      case (typed, expected) =>
+        val field = Var(typed)
+        field.prefill("ES")
+        withClue(s"typed '$typed'")(field.now() shouldBe expected)
+    }
+  }
 }
