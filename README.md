@@ -56,7 +56,7 @@ The backend itself has no CORS support, so `vite.config.js` proxies `/api` reque
 
 ## Running in development
 
-Terminal 1 — compiles Scala.js in watch mode, writing to `public/js/main.js`:
+Terminal 1 — compiles Scala.js in watch mode, writing to `target/js/main.js`:
 
 ```
 sbt ~fastLinkJS

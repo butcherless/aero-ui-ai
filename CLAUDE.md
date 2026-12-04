@@ -13,7 +13,7 @@ The whole app sits behind login (`/api/v1/auth/login`). The backend has no roles
 ## Commands
 
 ```
-sbt ~fastLinkJS                              # dev: compile in watch mode → public/js/main.js
+sbt ~fastLinkJS                              # dev: compile in watch mode → target/js/main.js
 npm install && npm run dev                   # dev: Vite at http://localhost:5173
 sbt fullLinkJS && npm run build              # production build → dist/
 sbt test                                     # full suite (ScalaTest under Node+jsdom)
@@ -25,6 +25,8 @@ sbt scalafmtSbtCheck scalafmtCheckAll "scalafixAll --check"   # same check as CI
 `scripts/start-dev.sh` runs both dev processes in the background (logs in `.dev-run/*.log`); `scripts/stop-dev.sh` stops them.
 
 **Always run `sbt scalafmtSbt scalafmtAll scalafixAll` and commit the result before pushing**, because CI fails on any diff.
+
+The app is linked as an ES module into `target/js/`, outside `public/`. `main.js` imports it through the `scalajs:` alias of `vite.config.js`, so Vite bundles and minifies it; Scala.js itself doesn't minify. Don't move the output back under `public/`, which Vite copies verbatim. Tests keep the script output that `JSDOMNodeJSEnv` needs.
 
 ## CI
 

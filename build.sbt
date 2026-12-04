@@ -26,9 +26,13 @@ lazy val root = project
     name := "aero-ui-ai",
     scalaJSUseMainModuleInitializer := true,
 
-    // Emit the compiled JS straight into public/js so Vite can serve it as a static asset
-    Compile / fastLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "public" / "js",
-    Compile / fullLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "public" / "js",
+    // The app links as an ES module outside public/, so Vite bundles and minifies it (Scala.js no longer does the
+    // latter itself). Only the app's link tasks: tests keep the default script output, which JSDOMNodeJSEnv needs.
+    Compile / fastLinkJS / scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.ESModule)),
+    Compile / fullLinkJS / scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.ESModule)),
+    // Fixed paths, without the Scala version in them, because vite.config.js points here
+    Compile / fastLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "target" / "js",
+    Compile / fullLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "target" / "js",
 
     // Run tests under Node + jsdom so DOM-touching specs (mounting Laminar elements) can execute
     jsEnv := new JSDOMNodeJSEnv(),
