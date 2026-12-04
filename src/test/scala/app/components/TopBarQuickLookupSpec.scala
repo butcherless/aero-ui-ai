@@ -1,17 +1,20 @@
 package app.components
 
+import app.api.Http
 import app.testkit.LaminarAsyncMountSpec
 import org.scalajs.dom
 
 import scala.concurrent.Future
 import scala.concurrent.Promise
+import scala.util.Failure
+import scala.util.Success
 
 /** Covers the exact-code quick-lookup widget in `TopBar` — untouched by `TopBarSpec`, which only exercises the
   * logo/avatar/username/disconnect. jsdom has no `fetch` global (confirmed by the `Http.rawRequest` synchronous-throw
-  * fix this suite's `HttpSpec`/prior debugging already relies on), so any lookup here deterministically fails with "No
-  * match" — that failure path, not the unreachable success path, is what's actually testable without a real backend.
-  * Async because the failure only lands after the underlying Future chain settles, which takes several macrotask hops
-  * on MacrotaskExecutor; `settleUntil` waits for it tick by tick instead of guessing a fixed number of ticks.
+  * fix this suite's `HttpSpec`/prior debugging already relies on), so any lookup here deterministically fails as an
+  * unreachable backend. How a response becomes a result is checked directly on `LookupResult.of`. Async because the
+  * failure only lands after the underlying Future chain settles, which takes several macrotask hops on
+  * MacrotaskExecutor; `settleUntil` waits for it tick by tick instead of guessing a fixed number of ticks.
   */
 class TopBarQuickLookupSpec extends LaminarAsyncMountSpec {
 
@@ -31,7 +34,21 @@ class TopBarQuickLookupSpec extends LaminarAsyncMountSpec {
 
   private def lookupResult(root: dom.html.Element): dom.Element = root.querySelector(".quick-lookup-result")
 
-  it("shows a \"No match\" result once a lookup fails") {
+  it("tells apart a match, a code that doesn't exist and a lookup that failed") {
+    val cases = List(
+      Success("ES — Spain") -> TopBar.LookupResult.Found("ES — Spain"),
+      Failure(Http.ApiError(404, "Country not found: ES")) -> TopBar.LookupResult.NoMatch("ES"),
+      Failure(Http.ApiError(500, "Boom")) -> TopBar.LookupResult.Failed("Boom"),
+      Failure(new RuntimeException("network down")) -> TopBar.LookupResult.Failed(Http.unreachableMessage)
+    )
+    cases.foreach {
+      case (response, expected) =>
+        withClue(response)(TopBar.LookupResult.of("ES", response) shouldBe expected)
+    }
+    succeed
+  }
+
+  it("says the backend is unreachable, not that there is no match, when the request can't be made") {
     val root = renderRoot(TopBar())
     val input = root.querySelector(".quick-lookup-input").asInstanceOf[dom.html.Input]
     input.value = "ES"
@@ -43,7 +60,7 @@ class TopBarQuickLookupSpec extends LaminarAsyncMountSpec {
     settleUntil(lookupResult(root) != null).map { _ =>
       val result = root.querySelector(".quick-lookup-result")
       result should not be null
-      result.textContent should include("No match for \"ES\"")
+      result.textContent shouldBe Http.unreachableMessage
       result.getAttribute("class") should include("quick-lookup-error")
     }
   }

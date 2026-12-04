@@ -1,6 +1,7 @@
 package app.pages
 
 import app.api.AircraftApi
+import app.api.Http
 import app.api.Http.given
 import app.components.AsyncAction
 import app.components.DebouncedFilterInput
@@ -17,7 +18,6 @@ import org.scalajs.dom
 
 import scala.annotation.unused
 import scala.concurrent.Future
-import scala.util.control.NonFatal
 
 object AircraftPage {
 
@@ -93,14 +93,15 @@ object AircraftPage {
   // Unlike Airports/Airlines, Aircraft has no partial-search endpoint and no query param on the list
   // endpoint — only an exact-match GET .../aircraft/{registration}. So the registration box fires on an
   // explicit button/Enter rather than a debounced character threshold, and always performs an exact lookup.
-  // A 404 (or any failure) is treated as "no results", not the sample-data fallback error banner.
+  // A 404 means "no results". Any other failure goes on to the list's error banner.
   private def fetchAircraft(
       registrationVar: Var[String],
       airlineFilterVar: Var[String]
   )(page: Int, @unused query: String): Future[List[AircraftDto]] = {
     val registration = registrationVar.code
     val airline = airlineFilterVar.code
-    if (registration.nonEmpty) AircraftApi.get(registration).map(List(_)).recover { case NonFatal(_) => Nil }
+    if (registration.nonEmpty)
+      AircraftApi.get(registration).map(List(_)).recover { case Http.ApiError(404, _) => Nil }
     else if (airline.nonEmpty) AircraftApi.byAirline(airline, page)
     else AircraftApi.list(page = page)
   }

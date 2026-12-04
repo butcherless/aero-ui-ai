@@ -4,6 +4,7 @@ import app.api.AirlinesApi
 import app.api.AirportsApi
 import app.api.AuthApi
 import app.api.CountriesApi
+import app.api.Http
 import app.api.Http.given
 import app.auth.Session
 import app.components.FormValues.*
@@ -14,6 +15,7 @@ import org.scalajs.dom
 
 import scala.util.Failure
 import scala.util.Success
+import scala.util.Try
 import scala.util.control.NonFatal
 
 /** Top bar above the content area: brand logo and an exact-code quick-lookup widget on the left, the logged-in user's
@@ -38,10 +40,21 @@ object TopBar {
     def fromValue(value: String): LookupKind = values.find(_.value == value).getOrElse(Country)
   }
 
-  /** What a lookup shows: the match's summary, or that nothing matched the code. */
-  private enum LookupResult {
+  /** What a lookup shows: the match's summary, that nothing matched the code, or why it couldn't be checked. */
+  private[components] enum LookupResult {
     case Found(summary: String)
     case NoMatch(code: String)
+    case Failed(message: String)
+  }
+
+  private[components] object LookupResult {
+
+    /** Only a 404 means the code doesn't exist. */
+    def of(code: String, response: Try[String]): LookupResult = response match {
+      case Success(summary) => Found(summary)
+      case Failure(Http.ApiError(404, _)) => NoMatch(code)
+      case Failure(ex) => Failed(Http.errorMessage(ex))
+    }
   }
 
   /** Exact-key lookup (not the per-page name search): Country by ISO code, Airport by IATA, Airline by ICAO, each via
@@ -62,10 +75,7 @@ object TopBar {
           case LookupKind.Airport => AirportsApi.get(code.toUpperCase).map(a => s"${a.iata} — ${a.name}, ${a.city}")
           case LookupKind.Airline => AirlinesApi.get(code.toUpperCase).map(a => s"${a.icao} — ${a.name}")
         }
-        summary.onComplete {
-          case Success(text) => resultVar.set(Some(LookupResult.Found(text)))
-          case Failure(_) => resultVar.set(Some(LookupResult.NoMatch(code)))
-        }
+        summary.onComplete(response => resultVar.set(Some(LookupResult.of(code, response))))
       }
     }
 
@@ -93,6 +103,7 @@ object TopBar {
         case LookupResult.Found(summary) => div(cls := "quick-lookup-result", summary)
         case LookupResult.NoMatch(code) =>
           div(cls := "quick-lookup-result quick-lookup-error", s"No match for \"$code\".")
+        case LookupResult.Failed(message) => div(cls := "quick-lookup-result quick-lookup-error", message)
       })
     )
   }

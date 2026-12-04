@@ -1,5 +1,6 @@
 package app.pages
 
+import app.api.Http
 import app.api.Http.given
 import app.api.RoutesApi
 import app.components.AsyncAction
@@ -84,8 +85,12 @@ object RoutesPage {
 
     def reload(): Unit =
       RoutesApi.airlinesOperating(route.originIata, route.destinationIata).onComplete {
-        case Success(list) => airlinesVar.set(list)
-        case Failure(_) => airlinesVar.set(Nil)
+        case Success(list) =>
+          airlinesVar.set(list)
+          subErrVar.set(None)
+        case Failure(ex) =>
+          airlinesVar.set(Nil)
+          subErrVar.set(Some(Http.errorMessage(ex)))
       }
     reload()
 
@@ -95,9 +100,8 @@ object RoutesPage {
         RoutesApi.associateAirline(route.originIata, route.destinationIata, icao).onComplete {
           case Success(_) =>
             newIcaoVar.set("")
-            subErrVar.set(None)
             reload()
-          case Failure(ex) => subErrVar.set(Some(ex.getMessage))
+          case Failure(ex) => subErrVar.set(Some(Http.errorMessage(ex)))
         }
       }
     }
@@ -105,7 +109,7 @@ object RoutesPage {
     def remove(icao: String): Unit =
       RoutesApi.disassociateAirline(route.originIata, route.destinationIata, icao).onComplete {
         case Success(_) => reload()
-        case Failure(ex) => subErrVar.set(Some(ex.getMessage))
+        case Failure(ex) => subErrVar.set(Some(Http.errorMessage(ex)))
       }
 
     def chip(a: AirlineDto): HtmlElement =
@@ -124,15 +128,15 @@ object RoutesPage {
               controlled(value <-- newIcaoVar.signal, onInput.mapToValue --> newIcaoVar.writer)
             ),
             button(cls := "btn btn-secondary", "Associate", onClick --> (_ => add()))
-          ),
-          FormField.errorBanner(subErrVar)
+          )
         )
 
     div(
       cls := "detail-subsection",
       div(cls := "detail-subsection-title", "Airlines operating this route"),
       div(cls := "chip-list", children <-- airlinesVar.signal.map(_.map(chip))),
-      writeControls
+      writeControls,
+      FormField.errorBanner(subErrVar)
     )
   }
 

@@ -24,12 +24,14 @@ object Http {
   /** Default page size for list endpoints (the backend accepts 1-100, defaulting to 20 itself). */
   val defaultPageSize = 20
 
+  /** What to say when the backend couldn't be reached at all. */
+  val unreachableMessage: String = "Could not connect to the backend (http://localhost:8080)."
+
   /** Shown by every entity page's initial-load failure banner when the backend genuinely couldn't be reached at all
     * (DNS/connection failure, no `fetch` global, etc.) — as opposed to `loadFailure`'s `ApiError` case, where the
     * backend answered, just not with what was asked for.
     */
-  val backendUnreachableMessage: String =
-    "Could not connect to the backend (http://localhost:8080). Showing sample data."
+  val backendUnreachableMessage: String = s"$unreachableMessage Showing sample data."
 
   // Not ExecutionContext.global: in Scala.js that runs callbacks as JS microtasks, which can starve I/O, timers and UI
   // rendering, and Scala.js deprecated it in 1.8. MacrotaskExecutor is the replacement the Scala.js docs recommend.
@@ -65,6 +67,12 @@ object Http {
     * backend can't be reached at all, warrants the sample-data fallback that keeps the app demoable.
     */
   final case class LoadFailure(message: String, useSampleData: Boolean)
+
+  /** What to show for a failed request: the backend's own message if it answered, or that it couldn't be reached. */
+  def errorMessage(ex: Throwable): String = ex match {
+    case ApiError(_, message) => message
+    case _ => unreachableMessage
+  }
 
   def loadFailure(ex: Throwable): LoadFailure = ex match {
     case ApiError(_, message) => LoadFailure(message, useSampleData = false)
