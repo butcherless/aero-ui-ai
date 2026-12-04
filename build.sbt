@@ -30,9 +30,10 @@ lazy val root = project
     // latter itself). Only the app's link tasks: tests keep the default script output, which JSDOMNodeJSEnv needs.
     Compile / fastLinkJS / scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.ESModule)),
     Compile / fullLinkJS / scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.ESModule)),
-    // Fixed paths, without the Scala version in them, because vite.config.js points here
-    Compile / fastLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "target" / "js",
-    Compile / fullLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "target" / "js",
+    // Fixed paths, without the Scala version in them, because vite.config.js points here. One each: sharing one,
+    // fullLinkJS skipped writing when its inputs hadn't changed, leaving fastLinkJS's output in the production build.
+    Compile / fastLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "target" / "js" / "fast",
+    Compile / fullLinkJS / scalaJSLinkerOutputDirectory := baseDirectory.value / "target" / "js" / "full",
 
     // Run tests under Node + jsdom so DOM-touching specs (mounting Laminar elements) can execute
     jsEnv := new JSDOMNodeJSEnv(),
