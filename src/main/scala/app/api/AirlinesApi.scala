@@ -17,19 +17,19 @@ object AirlinesApi {
 
   def byCountry(code: String, page: Int = 1): Future[List[AirlineDto]] =
     Http.getJsonList[AirlineDto](
-      s"/api/v1/countries/$code/airlines" +
+      Http.path("/api/v1/countries", code, "airlines") +
         Http.paged(page)
     )
 
   def get(icao: String): Future[AirlineDto] =
-    Http.getJson[AirlineDto](s"$base/$icao")
+    Http.getJson[AirlineDto](Http.path(base, icao))
 
   def create(req: CreateAirlineRequest): Future[AirlineDto] =
     Http.postJson[CreateAirlineRequest, AirlineDto](base, req)
 
   def update(icao: String, req: UpdateAirlineRequest): Future[AirlineDto] =
-    Http.putJson[UpdateAirlineRequest, AirlineDto](s"$base/$icao", req)
+    Http.putJson[UpdateAirlineRequest, AirlineDto](Http.path(base, icao), req)
 
   def delete(icao: String): Future[Unit] =
-    Http.deleteReq(s"$base/$icao")
+    Http.deleteReq(Http.path(base, icao))
 }

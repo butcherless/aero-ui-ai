@@ -10,21 +10,22 @@ import scala.concurrent.Future
   * list/search endpoint, and the airline-association sub-resource endpoints.
   */
 object RoutesApi {
+  private val base = "/api/v1/routes"
 
   def list(origin: Option[String] = None, destination: Option[String] = None, page: Int = 1): Future[List[RouteDto]] =
     Http.getJsonList[RouteDto](
-      "/api/v1/routes" + Http.paged(page, "origin" -> origin, "destination" -> destination)
+      base + Http.paged(page, "origin" -> origin, "destination" -> destination)
     )
 
   def create(req: CreateRouteRequest): Future[RouteDto] =
-    Http.postJson[CreateRouteRequest, RouteDto](s"/api/v1/routes", req)
+    Http.postJson[CreateRouteRequest, RouteDto](base, req)
 
   def airlinesOperating(origin: String, destination: String): Future[List[AirlineDto]] =
-    Http.getJsonList[AirlineDto](s"/api/v1/routes/$origin/$destination/airlines")
+    Http.getJsonList[AirlineDto](Http.path(base, origin, destination, "airlines"))
 
   def associateAirline(origin: String, destination: String, icao: String): Future[Unit] =
-    Http.postEmptyReq(s"/api/v1/routes/$origin/$destination/airlines/$icao")
+    Http.postEmptyReq(Http.path(base, origin, destination, "airlines", icao))
 
   def disassociateAirline(origin: String, destination: String, icao: String): Future[Unit] =
-    Http.deleteReq(s"/api/v1/routes/$origin/$destination/airlines/$icao")
+    Http.deleteReq(Http.path(base, origin, destination, "airlines", icao))
 }

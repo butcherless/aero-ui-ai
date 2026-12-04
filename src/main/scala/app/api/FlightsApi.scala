@@ -16,8 +16,8 @@ object FlightsApi {
     Http.postJson[CreateFlightRequest, FlightDto](base, req)
 
   def update(code: String, req: UpdateFlightRequest): Future[FlightDto] =
-    Http.putJson[UpdateFlightRequest, FlightDto](s"$base/$code", req)
+    Http.putJson[UpdateFlightRequest, FlightDto](Http.path(base, code), req)
 
   def delete(code: String): Future[Unit] =
-    Http.deleteReq(s"$base/$code")
+    Http.deleteReq(Http.path(base, code))
 }

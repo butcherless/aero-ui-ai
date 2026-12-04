@@ -23,6 +23,27 @@ class HttpSpec extends AnyFunSpec with Matchers {
     }
   }
 
+  describe("Http.path") {
+    it("encodes each segment, so a typed code can't change the request") {
+      val cases = List(
+        "EC-MIG" -> "/base/EC-MIG",
+        "A/B" -> "/base/A%2FB",
+        "ES?x=1" -> "/base/ES%3Fx%3D1",
+        "ES#top" -> "/base/ES%23top",
+        "." -> "/base/%252E",
+        ".." -> "/base/%252E%252E"
+      )
+      cases.foreach {
+        case (segment, expected) =>
+          withClue(segment)(Http.path("/base", segment) shouldBe expected)
+      }
+    }
+
+    it("joins several segments in order") {
+      Http.path("/api/v1/routes", "MAD", "TFN", "airlines") shouldBe "/api/v1/routes/MAD/TFN/airlines"
+    }
+  }
+
   describe("Http.paged") {
     it("appends page and the default page size after the other params") {
       Http.paged(2, "name" -> Some("Spain"), "q" -> None) shouldBe

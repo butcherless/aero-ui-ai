@@ -13,14 +13,14 @@ object CountriesApi {
     )
 
   def get(code: String): Future[CountryDto] =
-    Http.getJson[CountryDto](s"$base/$code")
+    Http.getJson[CountryDto](Http.path(base, code))
 
   def create(req: CreateCountryRequest): Future[CountryDto] =
     Http.postJson[CreateCountryRequest, CountryDto](base, req)
 
   def update(code: String, req: UpdateCountryRequest): Future[CountryDto] =
-    Http.putJson[UpdateCountryRequest, CountryDto](s"$base/$code", req)
+    Http.putJson[UpdateCountryRequest, CountryDto](Http.path(base, code), req)
 
   def delete(code: String): Future[Unit] =
-    Http.deleteReq(s"$base/$code")
+    Http.deleteReq(Http.path(base, code))
 }

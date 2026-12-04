@@ -131,6 +131,17 @@ object Http {
   def paged(page: Int, params: (String, Option[String])*): String =
     query(params ++ Seq("page" -> Some(page.toString), "pageSize" -> Some(defaultPageSize.toString))*)
 
+  /** `base` followed by `segments`, each URL-encoded, so a code typed by the user can't add path levels, a query or a
+    * fragment. `base` is a literal path, appended to as it is.
+    */
+  def path(base: String, segments: String*): String = base + segments.map(s => "/" + encodeSegment(s)).mkString
+
+  // A browser resolves "." and ".." segments, percent-encoded or not, so those are encoded twice: the backend then
+  // receives a code that matches nothing, instead of the request moving to another path.
+  private def encodeSegment(segment: String): String =
+    if (segment == "." || segment == "..") segment.replace(".", "%252E")
+    else js.URIUtils.encodeURIComponent(segment)
+
   /** Builds a `?k=v&k2=v2` query string, dropping empty/absent values. */
   def query(params: (String, Option[String])*): String = {
     val pairs = params.collect {

@@ -13,11 +13,11 @@ object AircraftApi {
     )
 
   def get(registration: String): Future[AircraftDto] =
-    Http.getJson[AircraftDto](s"$base/$registration")
+    Http.getJson[AircraftDto](Http.path(base, registration))
 
   def byAirline(icao: String, page: Int = 1): Future[List[AircraftDto]] =
     Http.getJsonList[AircraftDto](
-      s"/api/v1/airlines/$icao/aircraft" +
+      Http.path("/api/v1/airlines", icao, "aircraft") +
         Http.paged(page)
     )
 
@@ -25,8 +25,8 @@ object AircraftApi {
     Http.postJson[CreateAircraftRequest, AircraftDto](base, req)
 
   def update(registration: String, req: UpdateAircraftRequest): Future[AircraftDto] =
-    Http.putJson[UpdateAircraftRequest, AircraftDto](s"$base/$registration", req)
+    Http.putJson[UpdateAircraftRequest, AircraftDto](Http.path(base, registration), req)
 
   def delete(registration: String): Future[Unit] =
-    Http.deleteReq(s"$base/$registration")
+    Http.deleteReq(Http.path(base, registration))
 }
