@@ -11,12 +11,18 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # Wait a week after a release before proposing it, to let a bad or compromised one be pulled.
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
+    # Wait a week after a release before proposing it, to let a bad or compromised one be pulled.
+    cooldown:
+      default-days: 7
     ignore:
       # Major bumps (vite, jsdom) need migration-guide review, so they stay manual, like aero-hex-ai's sbt ones.
       - dependency-name: "*"
