@@ -50,9 +50,9 @@ The backend itself has no CORS support, so `vite.config.js` proxies `/api` reque
 
 ## Requirements
 
-- JDK 17+
-- sbt
-- Node.js ^20.19 or >=22.12 (required by Vite 8)
+- JDK 21
+- sbt 1.x
+- Node.js ^22.22.2, ^24.15.0 or >=26 (required by jsdom, for the tests; CI uses 26)
 
 ## Running in development
 
