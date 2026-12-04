@@ -93,9 +93,10 @@ Tests run under Node + jsdom (via `scalajs-env-jsdom-nodejs`, requires the `jsdo
 ## Code style
 
 ```
+sbt scalafmtSbt        # format the build (*.sbt, project/*.scala)
 sbt scalafmtAll        # format
 sbt scalafixAll         # apply lint rules (unused imports, import ordering)
-sbt scalafmtCheckAll    # CI-style check, no changes
+sbt scalafmtSbtCheck scalafmtCheckAll    # CI-style check, no changes
 sbt "scalafixAll --check"
 ```
 

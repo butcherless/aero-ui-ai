@@ -18,13 +18,13 @@ npm install && npm run dev                   # dev: Vite at http://localhost:517
 sbt fullLinkJS && npm run build              # production build → dist/
 sbt test                                     # full suite (ScalaTest under Node+jsdom)
 sbt "testOnly app.components.EntityCrudPageSpec"   # single spec
-sbt scalafmtAll scalafixAll                  # format and lint
-sbt scalafmtCheckAll "scalafixAll --check"   # same check as CI
+sbt scalafmtSbt scalafmtAll scalafixAll      # format and lint
+sbt scalafmtSbtCheck scalafmtCheckAll "scalafixAll --check"   # same check as CI
 ```
 
 `scripts/start-dev.sh` runs both dev processes in the background (logs in `.dev-run/*.log`); `scripts/stop-dev.sh` stops them.
 
-**Always run `sbt scalafmtAll scalafixAll` and commit the result before pushing**, because CI fails on any diff.
+**Always run `sbt scalafmtSbt scalafmtAll scalafixAll` and commit the result before pushing**, because CI fails on any diff.
 
 ## CI
 

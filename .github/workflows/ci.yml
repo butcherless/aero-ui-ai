@@ -72,7 +72,7 @@ jobs:
 
       - name: Check formatting and lint, test, and link the production bundle
         # One sbt invocation: each separate `sbt` call starts a new JVM and reloads the build.
-        run: sbt scalafmtCheckAll "scalafixAll --check" test fullLinkJS
+        run: sbt scalafmtSbtCheck scalafmtCheckAll "scalafixAll --check" test fullLinkJS
 
       - name: Save incremental compilation state
         # Not on pull requests: a PR's cache is scoped to its merge ref, so main can never restore
