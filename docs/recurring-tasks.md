@@ -48,7 +48,7 @@ zizmor .github/
 
 ## Pending issues
 
-- **DEP-1: Vite 8.4.1.** Released on 2026-12-02 and held for the 7 days of the Dependabot cooldown. From 2026-12-09, merge Dependabot's PR or run `npm update vite`, and remove this entry.
+None.
 
 ## Last check
 
