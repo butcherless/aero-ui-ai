@@ -53,12 +53,14 @@ Under `src/main/scala/app/`, bottom to top:
 - **`auth/Session.scala`** holds the token, expiry and username, persisted to `localStorage`. `App.scala` gates the UI on `Session.isAuthenticated`: standalone `LoginPage` if false, `Layout` if true. `TopBar` shows the user, an exact-code lookup widget, and "Disconnect", which clears the session immediately (the server logout is best-effort and never blocks).
 - **`models/Dtos.scala`** has case classes matching the OpenAPI schemas exactly. `AirportDto`/`AirlineDto` omit the country in GET responses even though create/update requires it. That's the real API shape, so `AirportsApi.countryOf` looks it up separately.
 - **`components/`** holds generic UI pieces:
+  - `Layout`, `Sidebar` and `TopBar`: the frame around every page.
   - `MasterDetailShell`: the outer shell of every page (title, list panel, detail panel).
   - `EntityCrudPage`: the main one, a generic list/search/select/create/edit page, with `EntityCrudPage.readOnly` for `/view/...` and Flight Instances. Its search filters client-side *within the current page*.
   - `PagedLoader`: the paginated loading, sample-data fallback and "latest request wins" (`LatestRequest`) logic behind every list. `EntityCrudPage` and `RoutesPage` both use it.
   - `EntityForm`: the shell of every create/edit form (heading, fields, error banner, buttons, saving state), built on `AsyncAction.run`.
   - `EntityTable`, `FormField`, `FormActions`, `Pagination`, and `DebouncedFilterInput` (the secondary filter box, distinct from `EntityCrudPage`'s own search).
-- **`pages/*Page.scala`** has one page per entity, plus `LoginPage` and `ProfilePage` (links to the read-only previews). Countries, Airports, Airlines, Aircraft and Flights each define one `EntityListSpec` and pass it to both `EntityCrudPage(spec, createForm, editForm)` and `EntityCrudPage.readOnly(spec)`; Flight Instances only uses `readOnly`.
+  - `FormValues`: how a form reads a field (trimmed, upper-cased codes, blank as `None`).
+- **`pages/*Page.scala`** has one page per entity, plus `LoginPage` and `ProfilePage` (links to the read-only previews). Countries, Airports, Airlines, Aircraft and Flights each define one `EntityListSpec` and pass it to both `EntityCrudPage(spec, createForm, editForm)` and `EntityCrudPage.readOnly(spec)`; Flight Instances only uses `readOnly`. `CountryScopedList` is the list behaviour Airports and Airlines share.
 - **`router/AppRouter.scala`** is a dependency-free History API router. `Page` is an enum whose cases carry their path, and `fromPath` is derived from them. A new page needs a `Page` case with its path, a case in `App.scala`, and a link in `Sidebar.scala`.
 
 **Pagination:** `*Api.list()` fetches `Http.defaultPageSize` (20) per page; the backend caps `pageSize` at 100. Responses have no total count, so "Next" is enabled whenever the last fetch returned a full page.
@@ -71,7 +73,7 @@ Under `src/main/scala/app/`, bottom to top:
 
 ## Testing
 
-There's no official Laminar testing library, so the suite mirrors Laminar's unpublished setup with ScalaTest + `com.raquo::domtestutils` under Node+jsdom.
+There's no official Laminar testing library, so the suite mirrors Laminar's unpublished setup with ScalaTest + `com.raquo::domtestutils` under Node+jsdom (`scalajs-env-jsdom-nodejs` in `project/plugins.sbt`, plus the `jsdom` npm package). Specs live under `src/test/scala/app/`, in the package of what they test.
 
 - `testkit/LaminarMountSpec`/`LaminarAsyncMountSpec` mount elements with Laminar's `render(...)`, not domtestutils' `mount()`, which doesn't activate Signal/Var reactivity.
 - Don't introduce domtestutils' `expectNode(...)`: it needs glue that only exists in Laminar's unpublished test sources.
