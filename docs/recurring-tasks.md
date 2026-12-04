@@ -49,6 +49,7 @@ zizmor .github/
 ## Pending issues
 
 - **DEP-1: Vite 8.4.1.** Released on 2026-12-02 and held for the 7 days of the Dependabot cooldown. From 2026-12-09, merge Dependabot's PR or run `npm update vite`, and remove this entry.
+- **AFP-12: no sample data behind the dev proxy.** With the backend down, Vite's proxy answers 502. `Http.loadFailure` takes any `ApiError` as the backend's answer, so the pages show "Error HTTP 502" and no sample data, against what the README says. Decide whether a gateway error (502, 503, 504) counts as unreachable.
 
 ## Last check
 
