@@ -27,12 +27,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup JDK
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'zulu'
           java-version: '21'
@@ -53,7 +53,7 @@ jobs:
         # Keyed on the commit; restore-keys falls back to the most recent state, so only what
         # changed is recompiled (scalafix's semantic rules need a full compile otherwise).
         id: restore-target
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             **/target
@@ -62,7 +62,7 @@ jobs:
             ${{ runner.os }}-sbt-target-
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: 'npm'
@@ -79,7 +79,7 @@ jobs:
         # it, and saving one per PR push only churns the repository's cache quota. Same split as
         # aero-hex-ai's scala.yml.
         if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             **/target
