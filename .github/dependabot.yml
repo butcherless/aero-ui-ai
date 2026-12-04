@@ -1,6 +1,6 @@
-# Weekly update PRs, mirroring aero-hex-ai's .github/dependabot.yml. With "Dependabot security
-# updates" enabled in the repository settings, it also raises PRs for vulnerable npm packages,
-# which the Friday dependency report only lists.
+# Weekly update PRs, mirroring aero-hex-ai's .github/dependabot.yml. Dependabot alerts and security
+# updates are enabled in the repository settings, so it also raises PRs for vulnerable npm packages
+# (the Friday dependency report only lists them), without waiting for the cooldown below.
 # sbt dependencies stay covered by that report (`sbt xdup`).
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
