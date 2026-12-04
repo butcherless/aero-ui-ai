@@ -64,6 +64,31 @@ class HttpSpec extends AnyFunSpec with Matchers {
     }
   }
 
+  describe("Http.failureOf") {
+    it("takes a gateway error as an unreachable backend, with sample data") {
+      List(502, 503, 504).foreach { status =>
+        val failure = Http.failureOf(status, "")
+        withClue(status) {
+          failure shouldBe Http.Unreachable(status)
+          failure.getMessage shouldBe Http.unreachableMessage
+          Http.loadFailure(failure) shouldBe Http.LoadFailure(Http.backendUnreachableMessage, useSampleData = true)
+        }
+      }
+    }
+
+    it("takes any other status as the backend's answer, with its message when it sends one") {
+      val cases = List(
+        (404, """{"message": "Country not found: AA"}""", "Country not found: AA"),
+        (400, "Invalid value for: path parameter code", "Invalid value for: path parameter code"),
+        (500, "", "Error HTTP 500")
+      )
+      cases.foreach {
+        case (status, body, message) =>
+          withClue(status)(Http.failureOf(status, body) shouldBe Http.ApiError(status, message))
+      }
+    }
+  }
+
   describe("Http.loadFailure") {
     it("surfaces the backend's own message verbatim for an ApiError, and skips the sample-data fallback") {
       val failure = Http.loadFailure(Http.ApiError(404, "Country not found: AA"))

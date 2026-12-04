@@ -59,8 +59,21 @@ object Http {
 
   def install(newAuth: Auth): Unit = auth = newAuth
 
-  /** Raised for any non-2xx response, carrying the backend's own error message when it sends one. */
+  /** Raised for any non-2xx response but a gateway error (see `Unreachable`), carrying the backend's own error message
+    * when it sends one.
+    */
   final case class ApiError(status: Int, message: String) extends RuntimeException(message)
+
+  /** A gateway in front of the backend answering that it couldn't reach it, as Vite's dev proxy does with a 502. It is
+    * not the backend's answer, so it counts as unreachable, like a request that fails outright.
+    */
+  final case class Unreachable(status: Int) extends RuntimeException(unreachableMessage)
+
+  /** What a non-2xx response fails with. */
+  private[api] def failureOf(status: Int, text: String): RuntimeException = status match {
+    case 502 | 503 | 504 => Unreachable(status)
+    case _ => ApiError(status, extractMessage(text).getOrElse(s"Error HTTP $status"))
+  }
 
   /** A 2xx response whose body isn't what the endpoint promises: the backend is up, but the two don't agree. */
   final case class DecodingError(cause: Throwable)
@@ -73,7 +86,7 @@ object Http {
     * data. `useSampleData` is the key distinction: a real HTTP error response (ApiError) means the backend is up and is
     * truthfully telling us there's nothing to show for this request (e.g. "Country not found: AA") — substituting
     * unrelated sample rows there would misrepresent an empty result as data. The same goes for a DecodingError: the
-    * backend answered. Only a genuine network failure, where the backend can't be reached at all, warrants the
+    * backend answered. Only a backend that can't be reached at all (a network failure, or `Unreachable`) warrants the
     * sample-data fallback that keeps the app demoable.
     */
   final case class LoadFailure(message: String, useSampleData: Boolean)
@@ -131,7 +144,7 @@ object Http {
         // site. Login's own 401 is a "wrong password" event, not a "session died" event, and must
         // surface as an inline form error instead.
         if (status == 401 && path != loginPath) auth.onUnauthorized()
-        Future.failed(ApiError(status, extractMessage(text).getOrElse(s"Error HTTP $status")))
+        Future.failed(failureOf(status, text))
     }
 
   def get(path: String): Future[String] = call(HttpMethod.GET, path, None)
