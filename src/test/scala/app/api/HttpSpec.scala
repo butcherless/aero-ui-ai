@@ -1,5 +1,6 @@
 package app.api
 
+import app.models.CountryDto
 import org.scalatest.funspec.AnyFunSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -51,10 +52,28 @@ class HttpSpec extends AnyFunSpec with Matchers {
     }
   }
 
+  describe("Http.decode") {
+    it("fails with a DecodingError on a body that doesn't match the type") {
+      List("""{"unexpected": true}""", "<html>", "").foreach { body =>
+        val result = Http.decode[CountryDto](body).value
+        withClue(body)(result.flatMap(_.failed.toOption) match {
+          case Some(_: Http.DecodingError) => succeed
+          case other => fail(s"Expected a DecodingError, got $other")
+        })
+      }
+    }
+  }
+
   describe("Http.loadFailure") {
     it("surfaces the backend's own message verbatim for an ApiError, and skips the sample-data fallback") {
       val failure = Http.loadFailure(Http.ApiError(404, "Country not found: AA"))
       failure.message shouldBe "Country not found: AA"
+      failure.useSampleData shouldBe false
+    }
+
+    it("reports a response it can't read as such, without sample data") {
+      val failure = Http.loadFailure(Http.DecodingError(new RuntimeException("missing key")))
+      failure.message shouldBe "The backend sent a response this app can't read."
       failure.useSampleData shouldBe false
     }
 

@@ -12,7 +12,9 @@ import upickle.default.write
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.scalajs.js
+import scala.util.Failure
 import scala.util.Try
+import scala.util.control.NonFatal
 
 /** Thin wrapper around the Fetch API talking to the aviation backend described in openapi.yaml. */
 object Http {
@@ -60,22 +62,33 @@ object Http {
   /** Raised for any non-2xx response, carrying the backend's own error message when it sends one. */
   final case class ApiError(status: Int, message: String) extends RuntimeException(message)
 
+  /** A 2xx response whose body isn't what the endpoint promises: the backend is up, but the two don't agree. */
+  final case class DecodingError(cause: Throwable)
+      extends RuntimeException("The backend sent a response this app can't read.", cause)
+
+  private[api] def decode[T: Reader](text: String): Future[T] =
+    Future.fromTry(Try(read[T](text)).recoverWith { case NonFatal(ex) => Failure(DecodingError(ex)) })
+
   /** What an entity page's initial-load failure banner should show, and whether it's meaningful to fall back to sample
     * data. `useSampleData` is the key distinction: a real HTTP error response (ApiError) means the backend is up and is
     * truthfully telling us there's nothing to show for this request (e.g. "Country not found: AA") — substituting
-    * unrelated sample rows there would misrepresent an empty result as data. Only a genuine network failure, where the
-    * backend can't be reached at all, warrants the sample-data fallback that keeps the app demoable.
+    * unrelated sample rows there would misrepresent an empty result as data. The same goes for a DecodingError: the
+    * backend answered. Only a genuine network failure, where the backend can't be reached at all, warrants the
+    * sample-data fallback that keeps the app demoable.
     */
   final case class LoadFailure(message: String, useSampleData: Boolean)
 
-  /** What to show for a failed request: the backend's own message if it answered, or that it couldn't be reached. */
+  /** What to show for a failed request: the backend's own message, that its response can't be read, or that it couldn't
+    * be reached.
+    */
   def errorMessage(ex: Throwable): String = ex match {
     case ApiError(_, message) => message
+    case error: DecodingError => error.getMessage
     case _ => unreachableMessage
   }
 
   def loadFailure(ex: Throwable): LoadFailure = ex match {
-    case ApiError(_, message) => LoadFailure(message, useSampleData = false)
+    case _: ApiError | _: DecodingError => LoadFailure(errorMessage(ex), useSampleData = false)
     case _ => LoadFailure(backendUnreachableMessage, useSampleData = true)
   }
 
@@ -127,11 +140,12 @@ object Http {
   def put(path: String, body: String): Future[String] = call(HttpMethod.PUT, path, Some(body))
   def delete(path: String): Future[String] = call(HttpMethod.DELETE, path, None)
 
-  def getJson[T: Reader](path: String): Future[T] = get(path).map(read[T](_))
-  def getJsonList[T: Reader](path: String): Future[List[T]] = get(path).map(read[List[T]](_))
+  def getJson[T: Reader](path: String): Future[T] = get(path).flatMap(decode[T])
+  def getJsonList[T: Reader](path: String): Future[List[T]] = get(path).flatMap(decode[List[T]])
   def postJson[Req: Writer, Res: Reader](path: String, body: Req): Future[Res] =
-    post(path, write(body)).map(read[Res](_))
-  def putJson[Req: Writer, Res: Reader](path: String, body: Req): Future[Res] = put(path, write(body)).map(read[Res](_))
+    post(path, write(body)).flatMap(decode[Res])
+  def putJson[Req: Writer, Res: Reader](path: String, body: Req): Future[Res] =
+    put(path, write(body)).flatMap(decode[Res])
   def deleteReq(path: String): Future[Unit] = delete(path).map(_ => ())
   def postEmptyReq(path: String): Future[Unit] = postEmpty(path).map(_ => ())
 
