@@ -55,8 +55,9 @@ Under `src/main/scala/app/`, bottom to top:
 - **`components/`** holds generic UI pieces:
   - `MasterDetailShell`: the outer shell of every page (title, list panel, detail panel).
   - `EntityCrudPage`: the main one, a generic list/search/select/create/edit page, with `EntityCrudPage.readOnly` for `/view/...` and Flight Instances. Its search filters client-side *within the current page*.
-  - `PagedLoader`: the paginated loading, sample-data fallback and "latest request wins" logic behind every list. `EntityCrudPage` and `RoutesPage` both use it.
-  - `EntityTable`, `FormField`, `FormActions`, `Pagination`, `AsyncAction.run`, and `DebouncedFilterInput` (the secondary filter box, distinct from `EntityCrudPage`'s own search).
+  - `PagedLoader`: the paginated loading, sample-data fallback and "latest request wins" (`LatestRequest`) logic behind every list. `EntityCrudPage` and `RoutesPage` both use it.
+  - `EntityForm`: the shell of every create/edit form (heading, fields, error banner, buttons, saving state), built on `AsyncAction.run`.
+  - `EntityTable`, `FormField`, `FormActions`, `Pagination`, and `DebouncedFilterInput` (the secondary filter box, distinct from `EntityCrudPage`'s own search).
 - **`pages/*Page.scala`** has one page per entity, plus `LoginPage` and `ProfilePage` (links to the read-only previews). Countries, Airports, Airlines, Aircraft and Flights each define one `EntityListSpec` and pass it to both `EntityCrudPage(spec, createForm, editForm)` and `EntityCrudPage.readOnly(spec)`; Flight Instances only uses `readOnly`.
 - **`router/AppRouter.scala`** is a dependency-free History API router. `Page` is an enum whose cases carry their path, and `fromPath` is derived from them. A new page needs a `Page` case with its path, a case in `App.scala`, and a link in `Sidebar.scala`.
 

@@ -3,10 +3,9 @@ package app.pages
 import app.api.AirportsApi
 import app.api.Http
 import app.api.Http.given
-import app.components.AsyncAction
 import app.components.EntityCrudPage
+import app.components.EntityForm
 import app.components.EntityListSpec
-import app.components.FormActions
 import app.components.FormField
 import app.components.FormValues.*
 import app.models.AirportDto
@@ -36,7 +35,6 @@ object AirportsPage {
     val nameVar = Var(item.name)
     val cityVar = Var(item.city)
     val countryCodeVar = Var("")
-    val savingVar = Var(false)
     val errVar = Var(Option.empty[String])
 
     // The list endpoint doesn't return the country, so look it up separately to prefill the field.
@@ -45,29 +43,24 @@ object AirportsPage {
       case Failure(_) => errVar.set(Some("Couldn't load this airport's country. Enter it before saving."))
     }
 
-    def save(): Unit = {
-      val req = UpdateAirportRequest(
-        icaoVar.trimmed,
-        nameVar.trimmed,
-        cityVar.trimmed,
-        countryCodeVar.code
-      )
-      AsyncAction.run(savingVar, errVar)(AirportsApi.update(item.iata, req))(onSaved)
-    }
+    def request(): UpdateAirportRequest =
+      UpdateAirportRequest(icaoVar.trimmed, nameVar.trimmed, cityVar.trimmed, countryCodeVar.code)
 
-    def remove(): Unit =
-      AsyncAction.run(savingVar, errVar)(AirportsApi.delete(item.iata))(_ => onDeleted())
-
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "Selected airport"),
-      FormField.readOnly("IATA", item.iata),
-      FormField.text("ICAO", icaoVar),
-      FormField.text("Name", nameVar),
-      FormField.text("City", cityVar),
-      FormField.text("Country (ISO code)", countryCodeVar, "ES"),
-      FormField.errorBanner(errVar),
-      FormActions.saveDeleteCancel(savingVar.signal, save, remove, onCancel)
+    EntityForm.edit(
+      "Selected airport",
+      List(
+        FormField.readOnly("IATA", item.iata),
+        FormField.text("ICAO", icaoVar),
+        FormField.text("Name", nameVar),
+        FormField.text("City", cityVar),
+        FormField.text("Country (ISO code)", countryCodeVar, "ES")
+      ),
+      save = () => AirportsApi.update(item.iata, request()),
+      delete = () => AirportsApi.delete(item.iata),
+      onSaved,
+      onDeleted,
+      onCancel,
+      errVar
     )
   }
 
@@ -77,30 +70,22 @@ object AirportsPage {
     val nameVar = Var("")
     val cityVar = Var("")
     val countryCodeVar = Var("")
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit = {
-      val req = CreateAirportRequest(
-        iataVar.code,
-        icaoVar.code,
-        nameVar.trimmed,
-        cityVar.trimmed,
-        countryCodeVar.code
-      )
-      AsyncAction.run(savingVar, errVar)(AirportsApi.create(req))(onCreated)
-    }
+    def request(): CreateAirportRequest =
+      CreateAirportRequest(iataVar.code, icaoVar.code, nameVar.trimmed, cityVar.trimmed, countryCodeVar.code)
 
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "New airport"),
-      FormField.text("IATA", iataVar, "MAD"),
-      FormField.text("ICAO", icaoVar, "LEMD"),
-      FormField.text("Name", nameVar, "Adolfo Suárez Madrid-Barajas"),
-      FormField.text("City", cityVar, "Madrid"),
-      FormField.text("Country (ISO code)", countryCodeVar, "ES"),
-      FormField.errorBanner(errVar),
-      FormActions.saveCancel(savingVar.signal, save, onCancel)
+    EntityForm.create(
+      "New airport",
+      List(
+        FormField.text("IATA", iataVar, "MAD"),
+        FormField.text("ICAO", icaoVar, "LEMD"),
+        FormField.text("Name", nameVar, "Adolfo Suárez Madrid-Barajas"),
+        FormField.text("City", cityVar, "Madrid"),
+        FormField.text("Country (ISO code)", countryCodeVar, "ES")
+      ),
+      () => AirportsApi.create(request()),
+      onCreated,
+      onCancel
     )
   }
 

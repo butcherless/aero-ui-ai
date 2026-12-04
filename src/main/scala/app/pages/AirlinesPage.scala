@@ -3,16 +3,17 @@ package app.pages
 import app.api.AirlinesApi
 import app.api.Http
 import app.api.Http.given
-import app.components.AsyncAction
 import app.components.EntityCrudPage
+import app.components.EntityForm
 import app.components.EntityListSpec
-import app.components.FormActions
 import app.components.FormField
 import app.components.FormValues.*
 import app.models.AirlineDto
 import app.models.CreateAirlineRequest
 import app.models.UpdateAirlineRequest
 import com.raquo.laminar.api.L.*
+
+import scala.concurrent.Future
 
 object AirlinesPage {
 
@@ -38,11 +39,9 @@ object AirlinesPage {
     // The backend never returns an airline's country (and, unlike airports, has no endpoint to look it up), but
     // requires it on update. So it starts blank and must be re-entered on every save.
     val countryCodeVar = Var("")
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit =
-      if (countryCodeVar.trimmed.isEmpty) errVar.set(Some(MissingCountryMessage))
+    def save(): Future[AirlineDto] =
+      if (countryCodeVar.trimmed.isEmpty) Future.failed(new IllegalArgumentException(MissingCountryMessage))
       else {
         val req = UpdateAirlineRequest(
           nameVar.trimmed,
@@ -51,23 +50,24 @@ object AirlinesPage {
           callsignVar.optional,
           iataVar.optionalCode
         )
-        AsyncAction.run(savingVar, errVar)(AirlinesApi.update(item.icao, req))(onSaved)
+        AirlinesApi.update(item.icao, req)
       }
 
-    def remove(): Unit =
-      AsyncAction.run(savingVar, errVar)(AirlinesApi.delete(item.icao))(_ => onDeleted())
-
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "Selected airline"),
-      FormField.readOnly("ICAO", item.icao),
-      FormField.text("Name", nameVar),
-      FormField.text("Alias", aliasVar),
-      FormField.text("Callsign", callsignVar),
-      FormField.text("IATA", iataVar, "IB"),
-      FormField.text("Country (ISO code, required)", countryCodeVar, "Not returned by the API, re-enter (e.g. ES)"),
-      FormField.errorBanner(errVar),
-      FormActions.saveDeleteCancel(savingVar.signal, save, remove, onCancel)
+    EntityForm.edit(
+      "Selected airline",
+      List(
+        FormField.readOnly("ICAO", item.icao),
+        FormField.text("Name", nameVar),
+        FormField.text("Alias", aliasVar),
+        FormField.text("Callsign", callsignVar),
+        FormField.text("IATA", iataVar, "IB"),
+        FormField.text("Country (ISO code, required)", countryCodeVar, "Not returned by the API, re-enter (e.g. ES)")
+      ),
+      save,
+      delete = () => AirlinesApi.delete(item.icao),
+      onSaved,
+      onDeleted,
+      onCancel
     )
   }
 
@@ -78,11 +78,9 @@ object AirlinesPage {
     val callsignVar = Var("")
     val iataVar = Var("")
     val countryCodeVar = Var("")
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit = {
-      val req = CreateAirlineRequest(
+    def request(): CreateAirlineRequest =
+      CreateAirlineRequest(
         icaoVar.code,
         nameVar.trimmed,
         countryCodeVar.code,
@@ -90,20 +88,20 @@ object AirlinesPage {
         callsignVar.optional,
         iataVar.optionalCode
       )
-      AsyncAction.run(savingVar, errVar)(AirlinesApi.create(req))(onCreated)
-    }
 
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "New airline"),
-      FormField.text("ICAO", icaoVar, "IBE"),
-      FormField.text("Name", nameVar, "Iberia"),
-      FormField.text("Alias", aliasVar, "Iberia Express"),
-      FormField.text("Callsign", callsignVar, "IBERIA"),
-      FormField.text("IATA", iataVar, "IB"),
-      FormField.text("Country (ISO code)", countryCodeVar, "ES"),
-      FormField.errorBanner(errVar),
-      FormActions.saveCancel(savingVar.signal, save, onCancel)
+    EntityForm.create(
+      "New airline",
+      List(
+        FormField.text("ICAO", icaoVar, "IBE"),
+        FormField.text("Name", nameVar, "Iberia"),
+        FormField.text("Alias", aliasVar, "Iberia Express"),
+        FormField.text("Callsign", callsignVar, "IBERIA"),
+        FormField.text("IATA", iataVar, "IB"),
+        FormField.text("Country (ISO code)", countryCodeVar, "ES")
+      ),
+      () => AirlinesApi.create(request()),
+      onCreated,
+      onCancel
     )
   }
 

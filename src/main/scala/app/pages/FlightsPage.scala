@@ -2,10 +2,9 @@ package app.pages
 
 import app.api.FlightsApi
 import app.api.Http.given
-import app.components.AsyncAction
 import app.components.EntityCrudPage
+import app.components.EntityForm
 import app.components.EntityListSpec
-import app.components.FormActions
 import app.components.FormField
 import app.components.FormValues.*
 import app.models.CreateFlightRequest
@@ -33,11 +32,9 @@ object FlightsPage {
     val originIataVar = Var(item.originIata)
     val destinationIataVar = Var(item.destinationIata)
     val airlineIcaoVar = Var(item.airlineIcao)
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit = {
-      val req = UpdateFlightRequest(
+    def request(): UpdateFlightRequest =
+      UpdateFlightRequest(
         schedDepartureVar.trimmed,
         schedArrivalVar.trimmed,
         originIataVar.code,
@@ -45,24 +42,23 @@ object FlightsPage {
         airlineIcaoVar.code,
         aliasVar.optional
       )
-      AsyncAction.run(savingVar, errVar)(FlightsApi.update(item.code, req))(onSaved)
-    }
 
-    def remove(): Unit =
-      AsyncAction.run(savingVar, errVar)(FlightsApi.delete(item.code))(_ => onDeleted())
-
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "Selected flight"),
-      FormField.readOnly("Code", item.code),
-      FormField.text("Alias", aliasVar),
-      FormField.text("Scheduled departure (HH:mm)", schedDepartureVar, "07:05"),
-      FormField.text("Scheduled arrival (HH:mm)", schedArrivalVar, "08:55"),
-      FormField.text("Origin (IATA)", originIataVar),
-      FormField.text("Destination (IATA)", destinationIataVar),
-      FormField.text("Airline (ICAO)", airlineIcaoVar),
-      FormField.errorBanner(errVar),
-      FormActions.saveDeleteCancel(savingVar.signal, save, remove, onCancel)
+    EntityForm.edit(
+      "Selected flight",
+      List(
+        FormField.readOnly("Code", item.code),
+        FormField.text("Alias", aliasVar),
+        FormField.text("Scheduled departure (HH:mm)", schedDepartureVar, "07:05"),
+        FormField.text("Scheduled arrival (HH:mm)", schedArrivalVar, "08:55"),
+        FormField.text("Origin (IATA)", originIataVar),
+        FormField.text("Destination (IATA)", destinationIataVar),
+        FormField.text("Airline (ICAO)", airlineIcaoVar)
+      ),
+      save = () => FlightsApi.update(item.code, request()),
+      delete = () => FlightsApi.delete(item.code),
+      onSaved,
+      onDeleted,
+      onCancel
     )
   }
 
@@ -74,11 +70,9 @@ object FlightsPage {
     val originIataVar = Var("")
     val destinationIataVar = Var("")
     val airlineIcaoVar = Var("")
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit = {
-      val req = CreateFlightRequest(
+    def request(): CreateFlightRequest =
+      CreateFlightRequest(
         codeVar.code,
         schedDepartureVar.trimmed,
         schedArrivalVar.trimmed,
@@ -87,21 +81,21 @@ object FlightsPage {
         airlineIcaoVar.code,
         aliasVar.optional
       )
-      AsyncAction.run(savingVar, errVar)(FlightsApi.create(req))(onCreated)
-    }
 
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "New flight"),
-      FormField.text("Code", codeVar, "UX9117"),
-      FormField.text("Alias", aliasVar, "AEA9117"),
-      FormField.text("Scheduled departure (HH:mm)", schedDepartureVar, "07:05"),
-      FormField.text("Scheduled arrival (HH:mm)", schedArrivalVar, "08:55"),
-      FormField.text("Origin (IATA)", originIataVar, "MAD"),
-      FormField.text("Destination (IATA)", destinationIataVar, "TFN"),
-      FormField.text("Airline (ICAO)", airlineIcaoVar, "AEA"),
-      FormField.errorBanner(errVar),
-      FormActions.saveCancel(savingVar.signal, save, onCancel)
+    EntityForm.create(
+      "New flight",
+      List(
+        FormField.text("Code", codeVar, "UX9117"),
+        FormField.text("Alias", aliasVar, "AEA9117"),
+        FormField.text("Scheduled departure (HH:mm)", schedDepartureVar, "07:05"),
+        FormField.text("Scheduled arrival (HH:mm)", schedArrivalVar, "08:55"),
+        FormField.text("Origin (IATA)", originIataVar, "MAD"),
+        FormField.text("Destination (IATA)", destinationIataVar, "TFN"),
+        FormField.text("Airline (ICAO)", airlineIcaoVar, "AEA")
+      ),
+      () => FlightsApi.create(request()),
+      onCreated,
+      onCancel
     )
   }
 

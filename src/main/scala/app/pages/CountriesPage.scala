@@ -2,10 +2,9 @@ package app.pages
 
 import app.api.CountriesApi
 import app.api.Http.given
-import app.components.AsyncAction
 import app.components.EntityCrudPage
+import app.components.EntityForm
 import app.components.EntityListSpec
-import app.components.FormActions
 import app.components.FormField
 import app.components.FormValues.*
 import app.models.CountryDto
@@ -29,45 +28,28 @@ object CountriesPage {
       onCancel: () => Unit
   ): HtmlElement = {
     val nameVar = Var(item.name)
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit =
-      AsyncAction.run(savingVar, errVar)(CountriesApi.update(item.code, UpdateCountryRequest(nameVar.trimmed)))(
-        onSaved
-      )
-
-    def remove(): Unit =
-      AsyncAction.run(savingVar, errVar)(CountriesApi.delete(item.code))(_ => onDeleted())
-
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "Selected country"),
-      FormField.readOnly("Code", item.code),
-      FormField.text("Name", nameVar),
-      FormField.errorBanner(errVar),
-      FormActions.saveDeleteCancel(savingVar.signal, save, remove, onCancel)
+    EntityForm.edit(
+      "Selected country",
+      List(FormField.readOnly("Code", item.code), FormField.text("Name", nameVar)),
+      save = () => CountriesApi.update(item.code, UpdateCountryRequest(nameVar.trimmed)),
+      delete = () => CountriesApi.delete(item.code),
+      onSaved,
+      onDeleted,
+      onCancel
     )
   }
 
   private def createForm(onCreated: CountryDto => Unit, onCancel: () => Unit): HtmlElement = {
     val codeVar = Var("")
     val nameVar = Var("")
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit = {
-      val req = CreateCountryRequest(codeVar.code, nameVar.trimmed)
-      AsyncAction.run(savingVar, errVar)(CountriesApi.create(req))(onCreated)
-    }
-
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "New country"),
-      FormField.text("Code (ISO 3166-1 alpha-2)", codeVar, "ES"),
-      FormField.text("Name", nameVar, "Spain"),
-      FormField.errorBanner(errVar),
-      FormActions.saveCancel(savingVar.signal, save, onCancel)
+    EntityForm.create(
+      "New country",
+      List(FormField.text("Code (ISO 3166-1 alpha-2)", codeVar, "ES"), FormField.text("Name", nameVar, "Spain")),
+      () => CountriesApi.create(CreateCountryRequest(codeVar.code, nameVar.trimmed)),
+      onCreated,
+      onCancel
     )
   }
 

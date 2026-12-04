@@ -3,9 +3,9 @@ package app.pages
 import app.api.Http
 import app.api.Http.given
 import app.api.RoutesApi
-import app.components.AsyncAction
 import app.components.DetailMode
 import app.components.DetailMode.*
+import app.components.EntityForm
 import app.components.EntityTable
 import app.components.FormActions
 import app.components.FormField
@@ -18,6 +18,7 @@ import app.models.RouteDto
 import com.raquo.laminar.api.L.*
 import org.scalajs.dom
 
+import scala.concurrent.Future
 import scala.util.Failure
 import scala.util.Success
 
@@ -178,29 +179,26 @@ object RoutesPage {
     val originVar = Var("")
     val destinationVar = Var("")
     val distanceVar = Var("")
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit =
+    def save(): Future[RouteDto] =
       distanceVar.trimmed.toIntOption match {
-        case None =>
-          errVar.set(Some("Distance must be a whole number of kilometers."))
-        case Some(km) =>
-          val req = CreateRouteRequest(originVar.code, destinationVar.code, km)
-          AsyncAction.run(savingVar, errVar)(RoutesApi.create(req)) { created =>
-            itemsVar.update(_ :+ created)
-            detailModeVar.set(Editing(created))
-          }
+        case None => Future.failed(new IllegalArgumentException("Distance must be a whole number of kilometers."))
+        case Some(km) => RoutesApi.create(CreateRouteRequest(originVar.code, destinationVar.code, km))
       }
 
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "New route"),
-      FormField.text("Origin (IATA)", originVar, "MAD"),
-      FormField.text("Destination (IATA)", destinationVar, "TFN"),
-      FormField.number("Distance (km)", distanceVar, "1740"),
-      FormField.errorBanner(errVar),
-      FormActions.saveCancel(savingVar.signal, save, () => detailModeVar.set(NoSelection))
+    EntityForm.create[RouteDto](
+      "New route",
+      List(
+        FormField.text("Origin (IATA)", originVar, "MAD"),
+        FormField.text("Destination (IATA)", destinationVar, "TFN"),
+        FormField.number("Distance (km)", distanceVar, "1740")
+      ),
+      save,
+      created => {
+        itemsVar.update(_ :+ created)
+        detailModeVar.set(Editing(created))
+      },
+      () => detailModeVar.set(NoSelection)
     )
   }
 

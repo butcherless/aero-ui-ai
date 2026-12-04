@@ -3,11 +3,10 @@ package app.pages
 import app.api.AircraftApi
 import app.api.Http
 import app.api.Http.given
-import app.components.AsyncAction
 import app.components.DebouncedFilterInput
 import app.components.EntityCrudPage
+import app.components.EntityForm
 import app.components.EntityListSpec
-import app.components.FormActions
 import app.components.FormField
 import app.components.FormValues.*
 import app.models.AircraftDto
@@ -36,27 +35,23 @@ object AircraftPage {
     val typeCodeVar = Var(item.typeCode)
     val descriptionVar = Var(item.description)
     val airlineIcaoVar = Var(item.airlineIcao)
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit = {
-      val req =
-        UpdateAircraftRequest(typeCodeVar.trimmed, descriptionVar.trimmed, airlineIcaoVar.code)
-      AsyncAction.run(savingVar, errVar)(AircraftApi.update(item.registration, req))(onSaved)
-    }
+    def request(): UpdateAircraftRequest =
+      UpdateAircraftRequest(typeCodeVar.trimmed, descriptionVar.trimmed, airlineIcaoVar.code)
 
-    def remove(): Unit =
-      AsyncAction.run(savingVar, errVar)(AircraftApi.delete(item.registration))(_ => onDeleted())
-
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "Selected aircraft"),
-      FormField.readOnly("Registration", item.registration),
-      FormField.text("Type (ICAO)", typeCodeVar),
-      FormField.text("Description", descriptionVar),
-      FormField.text("Airline (ICAO)", airlineIcaoVar),
-      FormField.errorBanner(errVar),
-      FormActions.saveDeleteCancel(savingVar.signal, save, remove, onCancel)
+    EntityForm.edit(
+      "Selected aircraft",
+      List(
+        FormField.readOnly("Registration", item.registration),
+        FormField.text("Type (ICAO)", typeCodeVar),
+        FormField.text("Description", descriptionVar),
+        FormField.text("Airline (ICAO)", airlineIcaoVar)
+      ),
+      save = () => AircraftApi.update(item.registration, request()),
+      delete = () => AircraftApi.delete(item.registration),
+      onSaved,
+      onDeleted,
+      onCancel
     )
   }
 
@@ -65,28 +60,21 @@ object AircraftPage {
     val typeCodeVar = Var("")
     val descriptionVar = Var("")
     val airlineIcaoVar = Var("")
-    val savingVar = Var(false)
-    val errVar = Var(Option.empty[String])
 
-    def save(): Unit = {
-      val req = CreateAircraftRequest(
-        registrationVar.code,
-        typeCodeVar.trimmed,
-        descriptionVar.trimmed,
-        airlineIcaoVar.code
-      )
-      AsyncAction.run(savingVar, errVar)(AircraftApi.create(req))(onCreated)
-    }
+    def request(): CreateAircraftRequest =
+      CreateAircraftRequest(registrationVar.code, typeCodeVar.trimmed, descriptionVar.trimmed, airlineIcaoVar.code)
 
-    div(
-      cls := "detail-form",
-      div(cls := "detail-heading", "New aircraft"),
-      FormField.text("Registration", registrationVar, "EC-MIG"),
-      FormField.text("Type (ICAO)", typeCodeVar, "B788"),
-      FormField.text("Description", descriptionVar, "Boeing 787-8 Dreamliner"),
-      FormField.text("Airline (ICAO)", airlineIcaoVar, "IBE"),
-      FormField.errorBanner(errVar),
-      FormActions.saveCancel(savingVar.signal, save, onCancel)
+    EntityForm.create(
+      "New aircraft",
+      List(
+        FormField.text("Registration", registrationVar, "EC-MIG"),
+        FormField.text("Type (ICAO)", typeCodeVar, "B788"),
+        FormField.text("Description", descriptionVar, "Boeing 787-8 Dreamliner"),
+        FormField.text("Airline (ICAO)", airlineIcaoVar, "IBE")
+      ),
+      () => AircraftApi.create(request()),
+      onCreated,
+      onCancel
     )
   }
 
