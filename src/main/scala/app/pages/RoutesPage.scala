@@ -22,10 +22,10 @@ import scala.concurrent.Future
 import scala.util.Failure
 import scala.util.Success
 
-/** Routes have no get-by-key/update/delete endpoints for the route entity itself, so this page is hand-rolled (like
-  * `FlightInstancesPage`) rather than built on `EntityCrudPage`: real pagination over `RoutesApi.list`, with two
-  * independent, combinable origin/destination filters — unlike Airports' mutually-exclusive name/country filters, the
-  * routes endpoint supports both at once — plus managing airline<->route associations in the detail panel.
+/** Routes have no get-by-key/update/delete endpoints for the route entity itself, so this page is hand-rolled rather
+  * than built on `EntityCrudPage`: real pagination over `RoutesApi.list`, with two independent, combinable
+  * origin/destination filters — unlike Airports' mutually-exclusive name/country filters, the routes endpoint supports
+  * both at once — plus managing airline<->route associations in the detail panel.
   */
 object RoutesPage {
 
@@ -152,28 +152,13 @@ object RoutesPage {
       airlinesSubsection(route, editable)
     )
 
-  private def routeTable(
-      rows: Signal[List[RouteDto]],
-      selectedKey: Signal[Option[String]],
-      onRowClick: RouteDto => Unit,
-      loading: Signal[Boolean],
-      error: Signal[Option[String]]
-  ): HtmlElement =
-    EntityTable[RouteDto](
-      columns = List(
-        "Origin" -> (_.originIata),
-        "Origin Airport" -> (_.originAirportName.getOrElse("—")),
-        "Destination" -> (_.destinationIata),
-        "Destination Airport" -> (_.destinationAirportName.getOrElse("—")),
-        "Distance (km)" -> (_.distanceKm.toString)
-      ),
-      rows = rows,
-      rowKey = rowKey,
-      selectedKey = selectedKey,
-      onRowClick = onRowClick,
-      loading = loading,
-      error = error
-    )
+  private val columns: List[(String, RouteDto => String)] = List(
+    "Origin" -> (_.originIata),
+    "Origin Airport" -> (_.originAirportName.getOrElse("—")),
+    "Destination" -> (_.destinationIata),
+    "Destination Airport" -> (_.destinationAirportName.getOrElse("—")),
+    "Distance (km)" -> (_.distanceKm.toString)
+  )
 
   private def createForm(itemsVar: Var[List[RouteDto]], detailModeVar: Var[DetailMode[RouteDto]]): HtmlElement = {
     val originVar = Var("")
@@ -218,66 +203,72 @@ object RoutesPage {
       )
     )
 
-  def apply(): HtmlElement = {
-    val state = buildBrowseState()
+  /** Search toolbar, table, pagination and detail panel, loading page 1 on mount. `toolbarActions` go after the Search
+    * button.
+    */
+  private def shell(
+      state: BrowseState,
+      selectedKey: Signal[Option[String]],
+      onRowClick: RouteDto => Unit,
+      detail: Signal[Option[HtmlElement]],
+      toolbarActions: List[HtmlElement]
+  ): HtmlElement = {
     import state.*
-
-    val detailModeVar = Var[DetailMode[RouteDto]](NoSelection)
 
     val toolbar = div(
       cls := "entity-toolbar",
       filterInputs(originVar, destinationVar, search),
       button(cls := "btn btn-secondary", "Search", onClick --> (_ => search())),
-      button(cls := "btn btn-add", "+ Add", onClick --> (_ => detailModeVar.set(Creating)))
+      toolbarActions
     )
 
-    val list = routeTable(
+    val list = EntityTable[RouteDto](
+      columns = columns,
       rows = loader.itemsVar.signal,
-      selectedKey = detailModeVar.signal.map(_.editing.map(rowKey)),
-      onRowClick = item => detailModeVar.set(Editing(item)),
+      rowKey = rowKey,
+      selectedKey = selectedKey,
+      onRowClick = onRowClick,
       loading = loader.loadingVar.signal,
       error = loader.errorVar.signal
     )
 
+    MasterDetailShell("Routes", toolbar, div(list, loader.paginationBar), detail)
+      .amend(onMountCallback(_ => loader.load(1, (None, None))))
+  }
+
+  def apply(): HtmlElement = {
+    val state = buildBrowseState()
+    val detailModeVar = Var[DetailMode[RouteDto]](NoSelection)
+
     val detail: Signal[Option[HtmlElement]] = detailModeVar.signal.map {
       case NoSelection => None
-      case Creating => Some(createForm(loader.itemsVar, detailModeVar))
+      case Creating => Some(createForm(state.loader.itemsVar, detailModeVar))
       case Editing(item) => Some(detailView(item, editable = true, onClose = () => detailModeVar.set(NoSelection)))
     }
 
-    MasterDetailShell("Routes", toolbar, div(list, loader.paginationBar), detail)
-      .amend(onMountCallback(_ => loader.load(1, (None, None))))
+    shell(
+      state,
+      selectedKey = detailModeVar.signal.map(_.editing.map(rowKey)),
+      onRowClick = item => detailModeVar.set(Editing(item)),
+      detail = detail,
+      toolbarActions = List(button(cls := "btn btn-add", "+ Add", onClick --> (_ => detailModeVar.set(Creating))))
+    )
   }
 
   /** Read-only counterpart to `apply`: same origin/destination search and pagination, no "+ Add" button, and the
     * airlines subsection is shown without the associate/disassociate controls.
     */
   def readOnly(): HtmlElement = {
-    val state = buildBrowseState()
-    import state.*
-
     val selectedVar = Var(Option.empty[RouteDto])
 
-    val toolbar = div(
-      cls := "entity-toolbar",
-      filterInputs(originVar, destinationVar, search),
-      button(cls := "btn btn-secondary", "Search", onClick --> (_ => search()))
-    )
-
-    val list = routeTable(
-      rows = loader.itemsVar.signal,
+    shell(
+      buildBrowseState(),
       selectedKey = selectedVar.signal.map(_.map(rowKey)),
       onRowClick = item => selectedVar.set(Some(item)),
-      loading = loader.loadingVar.signal,
-      error = loader.errorVar.signal
+      detail = selectedVar.signal.map(
+        _.map(item => detailView(item, editable = false, onClose = () => selectedVar.set(None)))
+      ),
+      toolbarActions = Nil
     )
-
-    val detail: Signal[Option[HtmlElement]] = selectedVar.signal.map {
-      case None => None
-      case Some(item) => Some(detailView(item, editable = false, onClose = () => selectedVar.set(None)))
-    }
-
-    MasterDetailShell("Routes", toolbar, div(list, loader.paginationBar), detail)
-      .amend(onMountCallback(_ => loader.load(1, (None, None))))
   }
 }

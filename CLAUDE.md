@@ -75,4 +75,4 @@ There's no official Laminar testing library, so the suite mirrors Laminar's unpu
 
 - `testkit/LaminarMountSpec`/`LaminarAsyncMountSpec` mount elements with Laminar's `render(...)`, not domtestutils' `mount()`, which doesn't activate Signal/Var reactivity.
 - Don't introduce domtestutils' `expectNode(...)`: it needs glue that only exists in Laminar's unpublished test sources.
-- Concrete entity pages aren't tested because `dom.fetch` is unreliable under jsdom. Test the injectable pieces instead: `EntityCrudPage`, `EntityTable`, `FormField`, DTOs, `Http.query`, `Session`, `AppRouter`. `TopBar` is tested too, because Disconnect clears the session synchronously.
+- jsdom has no `fetch`, so under test every request fails as an unreachable backend. `RoutesPageSpec`, `LoginPageSpec` and `TopBarQuickLookupSpec` rely on that; no success path can be tested through a page. Test the injectable pieces: `EntityCrudPage`, `EntityTable`, `FormField`, DTOs, `Http.query`, `Session`, `AppRouter`. `TopBar` is tested too, because Disconnect clears the session synchronously.
