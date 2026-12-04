@@ -45,6 +45,10 @@ Mirrors `aero-hex-ai`'s policy; check with its `bump-versions` skill (pass this 
 - **Dependabot** covers only GitHub Actions and npm (majors ignored for npm). Libraries, sbt plugins, sbt and scalafmt are checked manually with `bump-versions`.
 - **Unused declarations** — every version in `project/Versions.scala` must be used by the build; delete an unused one rather than bump it.
 
+## Recurring tasks
+
+`docs/recurring-tasks.md` lists the periodic review (code, dependencies, CI, documentation) and what is pending. When asked to apply it, present a coded, prioritized plan first.
+
 ## Architecture
 
 Under `src/main/scala/app/`, bottom to top:
