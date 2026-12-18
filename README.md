@@ -10,7 +10,7 @@ Each entity page (Countries, Airports, Airlines, Aircraft, Flights, Flight Insta
 
 The whole app sits behind login. The backend has no roles/permissions module yet, so every logged-in user gets full CRUD; the read-only pages under `/view/...` (linked from Profile) exist only as a preview of a future restricted "Viewer" role, not as real access control.
 
-The backend itself has no CORS support, so `vite.config.js` proxies `/api` requests to `http://localhost:8080` and the app talks to that proxy (same-origin) rather than the backend directly — see "Running in development" below.
+The backend has no CORS support, so Vite proxies `/api` to it (see "Running in development").
 
 ## Requirements
 
@@ -37,7 +37,7 @@ Open http://localhost:5173 — every Scala code change recompiles (terminal 1) a
 
 Instead of two terminals, `scripts/start-dev.sh` runs both processes in the background (logs in `.dev-run/*.log`) and `scripts/stop-dev.sh` stops them.
 
-For the app to show real data, the backend must be running at `http://localhost:8080`; Vite's dev-server proxy forwards `/api/*` there (see `vite.config.js`) so browser requests stay same-origin, since the backend itself doesn't send CORS headers. Without a reachable backend, each page falls back to sample data with a banner.
+For real data the backend must run at `http://localhost:8080`; the dev server proxies `/api/*` there (`vite.config.js`) so requests stay same-origin. Without it, each page falls back to sample data with a banner.
 
 ## Production build
 

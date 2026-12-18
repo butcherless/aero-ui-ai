@@ -44,7 +44,7 @@ zizmor .github/
 - Update the documents with the current state of the work done in the session. Usage goes in the README, how the code is built in `CLAUDE.md`.
 - Simplify the texts where possible.
 - Check every external link in each document, so none points nowhere.
-- Clean up what is no longer needed: local documents, test leftovers, files and artifacts.
+- Clean up what is no longer needed: local documents, test leftovers, objects, files and artifacts.
 
 ## Pending issues
 
@@ -52,4 +52,4 @@ None.
 
 ## Last check
 
-2026-12-04
+2026-12-18
