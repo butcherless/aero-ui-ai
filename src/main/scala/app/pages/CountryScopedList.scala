@@ -1,7 +1,5 @@
 package app.pages
 
-import app.api.Http
-import app.api.Http.given
 import app.components.DebouncedFilterInput
 import app.components.EntityListSpec
 import app.components.FormValues.*
@@ -21,10 +19,10 @@ private[pages] object CountryScopedList {
   // ISO 3166-1 alpha-2 codes are exactly 2 letters, so 2 is both the minimum and the practical maximum useful length.
   private val MinCountrySearchLength = 2
 
-  /** The endpoints the list is built from. `search` returns every match unpaginated. */
+  /** The endpoints the list is built from, all paginated. */
   final case class Endpoints[T](
       list: Int => Future[List[T]],
-      search: String => Future[List[T]],
+      search: (String, Int) => Future[List[T]],
       byCountry: (String, Int) => Future[List[T]]
   )
 
@@ -34,9 +32,7 @@ private[pages] object CountryScopedList {
   ): Future[List[T]] = {
     val country = countryFilterVar.code
     if (country.nonEmpty) endpoints.byCountry(country, page)
-    else if (query.trim.length >= MinNameSearchLength)
-      // Slice the unpaginated matches so Prev/Next behave as they do for a plain list.
-      endpoints.search(query.trim).map(_.slice((page - 1) * Http.defaultPageSize, page * Http.defaultPageSize))
+    else if (query.trim.length >= MinNameSearchLength) endpoints.search(query.trim, page)
     else endpoints.list(page)
   }
 

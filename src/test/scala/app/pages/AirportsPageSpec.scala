@@ -21,6 +21,7 @@ class AirportsPageSpec extends PageSpec {
   private def respond(request: FakeRequest): Future[(Int, String)] = Future.successful {
     request match {
       case FakeRequest("GET", url, _, _) if url.endsWith("/country") => 200 -> """{"code":"ES","name":"Spain"}"""
+      case FakeRequest("GET", url, _, _) if url.contains("/search?q=intl") => 200 -> fullPage("intl", url)
       case FakeRequest("GET", url, _, _) => 200 -> fullPage("all", url)
       case _ => 200 -> airportJson("MAD", "Saved")
     }
@@ -82,5 +83,19 @@ class AirportsPageSpec extends PageSpec {
           }
       }
       .map(_ => sent(backend, "POST") shouldBe None)
+  }
+
+  it("asks the backend for each page of a name search") {
+    val _ = FakeBackend.install(respond)
+    val root = renderRoot(AirportsPage())
+    val nameBox = toolbarBox(root, "Search airport")
+
+    for {
+      _ <- waitFor("the list")(rowsText(root).contains("all p1"))
+      _ = typeInto(nameBox, "intl")
+      _ <- waitFor("the search")(rowsText(root).contains("intl p1"))
+      _ = click(root, "Next")
+      _ <- waitFor("page 2 of the search")(rowsText(root).contains("intl p2"))
+    } yield succeed
   }
 }

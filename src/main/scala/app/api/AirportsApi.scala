@@ -12,8 +12,8 @@ object AirportsApi {
       base + Http.paged(page)
     )
 
-  def search(q: String): Future[List[AirportDto]] =
-    Http.getJsonList[AirportDto](s"$base/search" + Http.query("q" -> Some(q)))
+  def search(q: String, page: Int = 1): Future[List[AirportDto]] =
+    Http.getJsonList[AirportDto](s"$base/search" + Http.paged(page, "q" -> Some(q)))
 
   def byCountry(code: String, page: Int = 1): Future[List[AirportDto]] =
     Http.getJsonList[AirportDto](

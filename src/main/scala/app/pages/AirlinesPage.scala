@@ -129,7 +129,8 @@ object AirlinesPage {
       rowKey = rowKey,
       matchesSearch = matchesSearch,
       sampleData = sampleData,
-      endpoints = CountryScopedList.Endpoints(AirlinesApi.list(_), AirlinesApi.search, AirlinesApi.byCountry(_, _))
+      endpoints =
+        CountryScopedList.Endpoints(AirlinesApi.list(_), AirlinesApi.search(_, _), AirlinesApi.byCountry(_, _))
     )
 
   def apply(): HtmlElement = EntityCrudPage(listSpec(), createForm, editForm)
