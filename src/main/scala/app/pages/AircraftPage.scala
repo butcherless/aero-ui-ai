@@ -103,18 +103,16 @@ object AircraftPage {
   private def extraToolbar(
       registrationVar: Var[String],
       airlineFilterVar: Var[String]
-  )(reload: () => Unit, clearSearch: () => Unit): List[HtmlElement] = {
-    def submitRegistration(): Unit = if (registrationVar.trimmed.nonEmpty) reload()
-
+  )(reload: () => Unit, clearSearch: () => Unit): List[HtmlElement] =
     List(
       input(
         cls := "search-input",
         placeholder := "Registration (exact, e.g. EC-MIG)",
         controlled(value <-- registrationVar.signal, onInput.mapToValue --> registrationVar.writer),
         onFocus --> (_ => { clearSearch(); airlineFilterVar.set("") }),
-        onKeyDown.filter(_.key == "Enter") --> Observer[dom.KeyboardEvent](_ => submitRegistration())
+        onKeyDown.filter(_.key == "Enter") --> Observer[dom.KeyboardEvent](_ => reload())
       ),
-      button(cls := "btn btn-secondary", "Search", onClick --> (_ => submitRegistration())),
+      button(cls := "btn btn-secondary", "Search", onClick --> (_ => reload())),
       DebouncedFilterInput(
         airlineFilterVar,
         "Airline ICAO code (e.g. IBE)",
@@ -123,7 +121,6 @@ object AircraftPage {
         () => { clearSearch(); registrationVar.set("") }
       )
     )
-  }
 
   private val columns: List[(String, AircraftDto => String)] = List(
     "Registration" -> (_.registration),

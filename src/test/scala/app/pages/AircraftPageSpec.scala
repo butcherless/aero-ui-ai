@@ -18,8 +18,25 @@ class AircraftPageSpec extends PageSpec {
   }
 
   private def respond(request: FakeRequest): Future[(Int, String)] = Future.successful {
-    if (request.url.contains("/airlines/IBE/")) 200 -> fullPage("ibe", request.url)
+    if (request.url.endsWith("/aircraft/EC-MIG")) 200 -> aircraftJson("EC-MIG", "the one")
+    else if (request.url.contains("/airlines/IBE/")) 200 -> fullPage("ibe", request.url)
     else 200 -> fullPage("all", request.url)
+  }
+
+  it("goes back to the full list when the registration is cleared and searched again") {
+    val _ = FakeBackend.install(respond)
+    val root = renderRoot(AircraftPage())
+    val registrationBox = toolbarBox(root, "Registration")
+
+    for {
+      _ <- waitFor("the list")(rowsText(root).contains("all p1"))
+      _ = typeInto(registrationBox, "ec-mig")
+      _ = click(root, "Search")
+      _ <- waitFor("the aircraft")(rowsText(root).contains("the one"))
+      _ = typeInto(registrationBox, "")
+      _ = click(root, "Search")
+      _ <- waitFor("the full list")(rowsText(root).contains("all p1"))
+    } yield succeed
   }
 
   it("keeps paging through the airline on screen after the registration box is focused") {
