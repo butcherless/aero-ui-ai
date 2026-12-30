@@ -11,13 +11,12 @@ VITE_PID_FILE="$RUN_DIR/vite.pid"
 SBT_LOG="$RUN_DIR/sbt.log"
 VITE_LOG="$RUN_DIR/vite.log"
 
-is_running() {
-  [[ -f "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null
-}
+# shellcheck source=scripts/dev-process.sh
+source "$ROOT_DIR/scripts/dev-process.sh"
 
 mkdir -p "$RUN_DIR"
 
-if is_running "$SBT_PID_FILE" || is_running "$VITE_PID_FILE"; then
+if is_running "$SBT_PID_FILE" "$SBT_COMMAND" || is_running "$VITE_PID_FILE" "$VITE_COMMAND"; then
   echo "Dev environment already running. Run scripts/stop-dev.sh first." >&2
   exit 1
 fi

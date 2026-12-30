@@ -22,7 +22,7 @@ sbt scalafmtSbt scalafmtAll scalafixAll      # format and lint
 sbt scalafmtSbtCheck scalafmtCheckAll "scalafixAll --check"   # same check as CI
 ```
 
-`scripts/start-dev.sh` runs both dev processes in the background (logs in `.dev-run/*.log`); `scripts/stop-dev.sh` stops them.
+`scripts/start-dev.sh` runs both dev processes in the background (logs in `.dev-run/*.log`); `scripts/stop-dev.sh` stops them. Both recognise a process by its pid and its command line (`scripts/dev-process.sh`), since a pid alone may belong to another program after a reboot.
 
 **Always run `sbt scalafmtSbt scalafmtAll scalafixAll` and commit the result before pushing**, because CI fails on any diff.
 
