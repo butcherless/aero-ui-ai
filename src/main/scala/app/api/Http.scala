@@ -109,13 +109,15 @@ object Http {
   // all, as under plain jsdom) becomes a failed Future like every other error case, instead of an
   // uncaught exception escaping straight out of whatever click handler triggered the call.
   //
-  // The token is read synchronously, *before* entering the Future block — callers like
-  // TopBar's disconnect (which fires the logout call then immediately clears the session on the
-  // very next line) need the token captured at call time, not whenever the deferred fetch actually
-  // runs, or the request would go out with no Authorization header at all.
-  private def rawRequest(method: HttpMethod, path: String, body: Option[String]): Future[(Int, String)] = {
+  // The token is a parameter, not read in here, because it has to be the one held at call time — see `call`.
+  private def rawRequest(
+      method: HttpMethod,
+      path: String,
+      body: Option[String],
+      token: Option[String]
+  ): Future[(Int, String)] = {
     val headers = js.Dictionary("Content-Type" -> "application/json")
-    auth.token.foreach(t => headers("Authorization") = s"Bearer $t")
+    token.foreach(t => headers("Authorization") = s"Bearer $t")
 
     Future {
       val init = new RequestInit {}
@@ -135,17 +137,22 @@ object Http {
 
   private val loginPath = "/api/v1/auth/login"
 
-  private def call(method: HttpMethod, path: String, body: Option[String]): Future[String] =
-    rawRequest(method, path, body).flatMap {
+  private def call(method: HttpMethod, path: String, body: Option[String]): Future[String] = {
+    // Read synchronously, before any Future: TopBar's disconnect fires the logout call and clears the session on the
+    // very next line, so reading it later would send the request with no Authorization header at all.
+    val token = auth.token
+    rawRequest(method, path, body, token).flatMap {
       case (status, text) if status >= 200 && status < 300 => Future.successful(text)
       case (status, text) =>
         // A 401 from anywhere except login itself means the session is no longer valid (missing,
         // expired, or invalid token), handled in this one central place rather than at every call
         // site. Login's own 401 is a "wrong password" event, not a "session died" event, and must
         // surface as an inline form error instead.
-        if (status == 401 && path != loginPath) auth.onUnauthorized()
+        // Nor does a late 401 for a token that has been replaced since say anything about the new one.
+        if (status == 401 && path != loginPath && token == auth.token) auth.onUnauthorized()
         Future.failed(failureOf(status, text))
     }
+  }
 
   def get(path: String): Future[String] = call(HttpMethod.GET, path, None)
   def post(path: String, body: String): Future[String] = call(HttpMethod.POST, path, Some(body))
