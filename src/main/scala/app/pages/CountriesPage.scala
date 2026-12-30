@@ -72,7 +72,7 @@ object CountriesPage {
     rowKey = rowKey,
     matchesSearch = matchesSearch,
     sampleData = sampleData,
-    fetchPage = (page, query) => CountriesApi.list(name = nameFilter(query), page = page),
+    fetchPage = query => CountriesApi.list(nameFilter(query), _),
     serverSearch = true,
     minSearchLength = MinNameSearchLength
   )

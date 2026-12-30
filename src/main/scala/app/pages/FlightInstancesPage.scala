@@ -45,7 +45,7 @@ object FlightInstancesPage {
     rowKey = _.id,
     matchesSearch = matchesSearch,
     sampleData = sampleData,
-    fetchPage = (page, _) => FlightInstancesApi.list(page = page)
+    fetchPage = _ => FlightInstancesApi.list(_)
   )
 
   // The ID is too long for a table column, so it only appears in the detail panel.

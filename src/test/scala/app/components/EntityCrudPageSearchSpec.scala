@@ -25,7 +25,7 @@ class EntityCrudPageSearchSpec extends LaminarAsyncMountSpec {
 
   private def buildPage(
       serverSearch: Boolean,
-      fetchPage: (Int, String) => Future[List[Item]],
+      fetchPage: String => Int => Future[List[Item]],
       minSearchLength: Int = 0
   ): dom.html.Element =
     renderRoot(
@@ -57,7 +57,7 @@ class EntityCrudPageSearchSpec extends LaminarAsyncMountSpec {
     var calls = List.empty[(Int, String)]
     val root = buildPage(
       serverSearch = false,
-      fetchPage = (page, query) => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) }
+      fetchPage = query => page => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) }
     )
 
     typeInto(root, "abc")
@@ -71,7 +71,7 @@ class EntityCrudPageSearchSpec extends LaminarAsyncMountSpec {
     var calls = List.empty[(Int, String)]
     val root = buildPage(
       serverSearch = true,
-      fetchPage = (page, query) => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) }
+      fetchPage = query => page => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) }
     )
 
     typeInto(root, "fra")
@@ -85,7 +85,7 @@ class EntityCrudPageSearchSpec extends LaminarAsyncMountSpec {
     var calls = List.empty[(Int, String)]
     val root = buildPage(
       serverSearch = true,
-      fetchPage = (page, query) => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) },
+      fetchPage = query => page => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) },
       minSearchLength = 3
     )
 
@@ -100,7 +100,7 @@ class EntityCrudPageSearchSpec extends LaminarAsyncMountSpec {
     var calls = List.empty[(Int, String)]
     val root = buildPage(
       serverSearch = true,
-      fetchPage = (page, query) => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) },
+      fetchPage = query => page => { calls = calls :+ (page -> query); Future.successful(List(Item("1", "Alpha"))) },
       minSearchLength = 3
     )
 

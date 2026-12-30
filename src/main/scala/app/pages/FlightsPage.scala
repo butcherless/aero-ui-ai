@@ -123,7 +123,7 @@ object FlightsPage {
     rowKey = rowKey,
     matchesSearch = matchesSearch,
     sampleData = sampleData,
-    fetchPage = (page, _) => FlightsApi.list(page = page)
+    fetchPage = _ => FlightsApi.list(_)
   )
 
   def apply(): HtmlElement = EntityCrudPage(listSpec, createForm, editForm)

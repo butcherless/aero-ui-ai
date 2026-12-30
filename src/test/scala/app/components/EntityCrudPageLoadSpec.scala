@@ -18,7 +18,7 @@ class EntityCrudPageLoadSpec extends LaminarAsyncMountSpec {
   private case class Item(id: String, name: String)
 
   private def buildPage(
-      fetchPage: (Int, String) => Future[List[Item]],
+      fetchPage: String => Int => Future[List[Item]],
       sampleData: List[Item] = Nil
   ): dom.html.Element =
     renderRoot(
@@ -39,7 +39,7 @@ class EntityCrudPageLoadSpec extends LaminarAsyncMountSpec {
 
   it("renders the fetched items once the load succeeds") {
     val promise = Promise[List[Item]]()
-    val root = buildPage(fetchPage = (_, _) => promise.future)
+    val root = buildPage(fetchPage = _ => _ => promise.future)
 
     promise.success(List(Item("1", "Alpha"), Item("2", "Beta")))
 
@@ -51,7 +51,7 @@ class EntityCrudPageLoadSpec extends LaminarAsyncMountSpec {
 
   it("falls back to sample data with an error banner on a true network failure") {
     val promise = Promise[List[Item]]()
-    val root = buildPage(fetchPage = (_, _) => promise.future, sampleData = List(Item("s", "Sample Item")))
+    val root = buildPage(fetchPage = _ => _ => promise.future, sampleData = List(Item("s", "Sample Item")))
 
     promise.failure(new RuntimeException("network down"))
 
@@ -64,7 +64,7 @@ class EntityCrudPageLoadSpec extends LaminarAsyncMountSpec {
 
   it("shows an empty list with the backend's own message on an ApiError, without sample data") {
     val promise = Promise[List[Item]]()
-    val root = buildPage(fetchPage = (_, _) => promise.future, sampleData = List(Item("s", "Sample Item")))
+    val root = buildPage(fetchPage = _ => _ => promise.future, sampleData = List(Item("s", "Sample Item")))
 
     promise.failure(app.api.Http.ApiError(404, "Country not found: AA"))
 

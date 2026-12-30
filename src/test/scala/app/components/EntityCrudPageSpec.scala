@@ -25,7 +25,7 @@ class EntityCrudPageSpec extends LaminarMountSpec {
           rowKey = _.id,
           matchesSearch = (item, needle) => item.name.toLowerCase.contains(needle),
           sampleData = Nil,
-          fetchPage = (_, _) => Promise[List[Item]]().future // never resolves
+          fetchPage = _ => _ => Promise[List[Item]]().future // never resolves
         ),
         renderCreateForm = (onCreated, onCancel) =>
           div(

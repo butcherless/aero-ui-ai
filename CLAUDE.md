@@ -61,7 +61,7 @@ Under `src/main/scala/app/`, bottom to top:
 - **`components/`** holds generic UI pieces:
   - `Layout`, `Sidebar` and `TopBar`: the frame around every page.
   - `MasterDetailShell`: the outer shell of every page (title, list panel, detail panel).
-  - `EntityCrudPage`: the main one, a generic list/search/select/create/edit page, with `EntityCrudPage.readOnly` for `/view/...` and Flight Instances. Its search filters client-side *within the current page*.
+  - `EntityCrudPage`: the main one, a generic list/search/select/create/edit page, with `EntityCrudPage.readOnly` for `/view/...` and Flight Instances. Its search filters client-side *within the current page*. `EntityListSpec.fetchPage` takes the query first and returns how to fetch each page: read secondary filters in that first step, so Prev/Next keep paging through the list on screen.
   - `PagedLoader`: the paginated loading, sample-data fallback and "latest request wins" (`LatestRequest`) logic behind every list. `EntityCrudPage` and `RoutesPage` both use it.
   - `EntityForm`: the shell of every create/edit form (heading, fields, error banner, buttons, saving state), built on `AsyncAction.run`.
   - `EntityTable`, `FormField`, `FormActions`, `Pagination`, and `DebouncedFilterInput` (the secondary filter box, distinct from `EntityCrudPage`'s own search).

@@ -23,6 +23,10 @@ enum DetailMode[+T] {
 /** How an entity's list is shown, loaded and searched. A page defines it once and passes it to both
   * `EntityCrudPage.apply` and `EntityCrudPage.readOnly`.
   *
+  * `fetchPage` works in two steps: called with the search box's text when a search starts, it returns how to fetch each
+  * page of that search. A page with secondary filters must read them in the first step, so that Prev/Next keep paging
+  * through the list on screen whatever the boxes hold by then.
+  *
   * `serverSearch = true` additionally debounces the search box and re-fetches page 1 from `fetchPage` with the typed
   * query on every change (see `CountriesPage`). For entities whose backend list endpoint has no query-based search,
   * leave it `false` (the default): `fetchPage` ignores the query it's given, and typing only narrows the already-loaded
@@ -30,8 +34,8 @@ enum DetailMode[+T] {
   * re-fetch below that many characters, except when the box is cleared back to empty, which always re-fetches the plain
   * list.
   *
-  * `renderExtraToolbar` receives `reload` (re-fetch page 1 of the last query) and `clearSearch` (empty the main search
-  * box), for pages with secondary filters.
+  * `renderExtraToolbar` receives `reload` (start a new search with what every box holds now) and `clearSearch` (empty
+  * the main search box), for pages with secondary filters.
   */
 final case class EntityListSpec[T](
     title: String,
@@ -40,7 +44,7 @@ final case class EntityListSpec[T](
     rowKey: T => String,
     matchesSearch: (T, String) => Boolean,
     sampleData: List[T],
-    fetchPage: (Int, String) => Future[List[T]],
+    fetchPage: String => Int => Future[List[T]],
     pageSize: Int = Http.defaultPageSize,
     serverSearch: Boolean = false,
     debounceMs: Int = 350,
@@ -60,13 +64,18 @@ object EntityCrudPage {
     * (full CRUD vs. a read-only field dump), not in how the list is loaded, paged or filtered.
     */
   private final class ListState[T](spec: EntityListSpec[T]) {
-    val loader: PagedLoader[String, T] =
-      PagedLoader[String, T](spec.fetchPage, spec.sampleData, initialQuery = "", spec.pageSize)
     val searchVar: Var[String] = Var("")
 
-    private def runServerSearch(query: String): Unit = {
-      val trimmed = query.trim
-      if (spec.serverSearch && (trimmed.isEmpty || trimmed.length >= spec.minSearchLength)) loader.load(1, query)
+    // What the loader searches by is the started search itself, with the filters it was started with.
+    val loader: PagedLoader[Int => Future[List[T]], T] =
+      PagedLoader((page, fetch) => fetch(page), spec.sampleData, initialQuery = spec.fetchPage(""), spec.pageSize)
+
+    /** Loads page 1 of a new search with what the boxes hold now. */
+    def search(): Unit = loader.load(1, spec.fetchPage(searchVar.now()))
+
+    private def runServerSearch(): Unit = {
+      val trimmed = searchVar.now().trim
+      if (spec.serverSearch && (trimmed.isEmpty || trimmed.length >= spec.minSearchLength)) search()
     }
 
     val filtered: Signal[List[T]] =
@@ -83,7 +92,7 @@ object EntityCrudPage {
         controlled(value <-- searchVar.signal, onInput.mapToValue --> searchVar.writer),
         onFocus --> (_ => spec.onSearchFocus()),
         onInput.mapToValue.compose(_.debounce(spec.debounceMs)) -->
-          Observer[String](runServerSearch)
+          Observer[String](_ => runServerSearch())
       )
   }
 
@@ -101,7 +110,7 @@ object EntityCrudPage {
     val toolbar = div(
       cls := "entity-toolbar",
       state.searchBox,
-      spec.renderExtraToolbar(() => state.loader.reload(), () => state.searchVar.set("")),
+      spec.renderExtraToolbar(() => state.search(), () => state.searchVar.set("")),
       toolbarActions
     )
 
@@ -116,7 +125,7 @@ object EntityCrudPage {
     )
 
     MasterDetailShell(spec.title, toolbar, div(list, state.loader.paginationBar), detail)
-      .amend(onMountCallback(_ => state.loader.load(1, "")))
+      .amend(onMountCallback(_ => state.search()))
   }
 
   def apply[T](

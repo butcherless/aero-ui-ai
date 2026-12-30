@@ -27,7 +27,7 @@ class EntityCrudPageReadOnlySpec extends LaminarAsyncMountSpec {
           rowKey = _.id,
           matchesSearch = (item, needle) => item.name.toLowerCase.contains(needle),
           sampleData = Nil,
-          fetchPage = (_, _) => promise.future
+          fetchPage = _ => _ => promise.future
         ),
         detailFields = detailFields
       )

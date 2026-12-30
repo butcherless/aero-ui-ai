@@ -26,14 +26,14 @@ private[pages] object CountryScopedList {
       byCountry: (String, Int) => Future[List[T]]
   )
 
-  private def fetch[T](endpoints: Endpoints[T], countryFilterVar: Var[String])(
-      page: Int,
-      query: String
-  ): Future[List[T]] = {
+  private def fetch[T](
+      endpoints: Endpoints[T],
+      countryFilterVar: Var[String]
+  )(query: String): Int => Future[List[T]] = {
     val country = countryFilterVar.code
-    if (country.nonEmpty) endpoints.byCountry(country, page)
-    else if (query.trim.length >= MinNameSearchLength) endpoints.search(query.trim, page)
-    else endpoints.list(page)
+    if (country.nonEmpty) endpoints.byCountry(country, _)
+    else if (query.trim.length >= MinNameSearchLength) endpoints.search(query.trim, _)
+    else endpoints.list
   }
 
   /** Call once per page instance, so the country filter's state doesn't outlive the page. */

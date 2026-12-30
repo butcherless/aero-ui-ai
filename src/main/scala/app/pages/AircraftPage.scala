@@ -85,13 +85,13 @@ object AircraftPage {
   private def fetchAircraft(
       registrationVar: Var[String],
       airlineFilterVar: Var[String]
-  )(page: Int, @unused query: String): Future[List[AircraftDto]] = {
+  )(@unused query: String): Int => Future[List[AircraftDto]] = {
     val registration = registrationVar.code
     val airline = airlineFilterVar.code
     if (registration.nonEmpty)
-      AircraftApi.get(registration).map(List(_)).recover { case Http.ApiError(404, _) => Nil }
-    else if (airline.nonEmpty) AircraftApi.byAirline(airline, page)
-    else AircraftApi.list(page = page)
+      _ => AircraftApi.get(registration).map(List(_)).recover { case Http.ApiError(404, _) => Nil }
+    else if (airline.nonEmpty) AircraftApi.byAirline(airline, _)
+    else AircraftApi.list(_)
   }
 
   // ICAO airline codes are exactly 3 letters, so 3 is both the minimum and the practical maximum useful
