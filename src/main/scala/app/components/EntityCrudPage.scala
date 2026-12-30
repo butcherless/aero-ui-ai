@@ -135,24 +135,23 @@ object EntityCrudPage {
   ): HtmlElement = {
     val state = ListState(spec)
     val items = state.loader.itemsVar
-    val detailModeVar = Var[DetailMode[T]](DetailMode.NoSelection)
-    def closeDetail(): Unit = detailModeVar.set(DetailMode.NoSelection)
+    val panel = DetailPanel[T](spec.rowKey)
     def sameKey(a: T, b: T): Boolean = spec.rowKey(a) == spec.rowKey(b)
 
-    val detail: Signal[Option[HtmlElement]] = detailModeVar.signal.map {
-      case DetailMode.NoSelection =>
+    val detail: Signal[Option[HtmlElement]] = panel.content {
+      case (DetailMode.NoSelection, _) =>
         None
 
-      case DetailMode.Creating =>
-        Some(renderCreateForm(created => { items.update(_ :+ created); closeDetail() }, () => closeDetail()))
+      case (DetailMode.Creating, form) =>
+        Some(renderCreateForm(created => { items.update(_ :+ created); form.close() }, () => form.close()))
 
-      case DetailMode.Editing(item) =>
+      case (DetailMode.Editing(item), form) =>
         Some(
           renderEditForm(
             item,
-            updated => { items.update(_.map(i => if (sameKey(i, item)) updated else i)); closeDetail() },
-            () => { items.update(_.filterNot(sameKey(_, item))); closeDetail() },
-            () => closeDetail()
+            updated => { items.update(_.map(i => if (sameKey(i, item)) updated else i)); form.close() },
+            () => { items.update(_.filterNot(sameKey(_, item))); form.close() },
+            () => form.close()
           )
         )
     }
@@ -160,11 +159,10 @@ object EntityCrudPage {
     shell(
       spec,
       state,
-      selectedKey = detailModeVar.signal.map(_.editing.map(spec.rowKey)),
-      onRowClick = item => detailModeVar.set(DetailMode.Editing(item)),
+      selectedKey = panel.selectedKey,
+      onRowClick = item => panel.open(DetailMode.Editing(item)),
       detail = detail,
-      toolbarActions =
-        List(button(cls := "btn btn-add", "+ Add", onClick --> (_ => detailModeVar.set(DetailMode.Creating))))
+      toolbarActions = List(button(cls := "btn btn-add", "+ Add", onClick --> (_ => panel.open(DetailMode.Creating))))
     )
   }
 

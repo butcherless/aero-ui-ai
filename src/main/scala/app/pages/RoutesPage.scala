@@ -3,8 +3,8 @@ package app.pages
 import app.api.Http
 import app.api.Http.given
 import app.api.RoutesApi
-import app.components.DetailMode
 import app.components.DetailMode.*
+import app.components.DetailPanel
 import app.components.EntityForm
 import app.components.EntityTable
 import app.components.FormActions
@@ -160,7 +160,7 @@ object RoutesPage {
     "Distance (km)" -> (_.distanceKm.toString)
   )
 
-  private def createForm(itemsVar: Var[List[RouteDto]], detailModeVar: Var[DetailMode[RouteDto]]): HtmlElement = {
+  private def createForm(itemsVar: Var[List[RouteDto]], panel: DetailPanel.Handle[RouteDto]): HtmlElement = {
     val originVar = Var("")
     val destinationVar = Var("")
     val distanceVar = Var("")
@@ -181,9 +181,9 @@ object RoutesPage {
       save,
       created => {
         itemsVar.update(_ :+ created)
-        detailModeVar.set(Editing(created))
+        panel.replaceWith(Editing(created))
       },
-      () => detailModeVar.set(NoSelection)
+      () => panel.close()
     )
   }
 
@@ -238,20 +238,20 @@ object RoutesPage {
 
   def apply(): HtmlElement = {
     val state = buildBrowseState()
-    val detailModeVar = Var[DetailMode[RouteDto]](NoSelection)
+    val panel = DetailPanel[RouteDto](rowKey)
 
-    val detail: Signal[Option[HtmlElement]] = detailModeVar.signal.map {
-      case NoSelection => None
-      case Creating => Some(createForm(state.loader.itemsVar, detailModeVar))
-      case Editing(item) => Some(detailView(item, editable = true, onClose = () => detailModeVar.set(NoSelection)))
+    val detail: Signal[Option[HtmlElement]] = panel.content {
+      case (NoSelection, _) => None
+      case (Creating, form) => Some(createForm(state.loader.itemsVar, form))
+      case (Editing(item), form) => Some(detailView(item, editable = true, onClose = () => form.close()))
     }
 
     shell(
       state,
-      selectedKey = detailModeVar.signal.map(_.editing.map(rowKey)),
-      onRowClick = item => detailModeVar.set(Editing(item)),
+      selectedKey = panel.selectedKey,
+      onRowClick = item => panel.open(Editing(item)),
       detail = detail,
-      toolbarActions = List(button(cls := "btn btn-add", "+ Add", onClick --> (_ => detailModeVar.set(Creating))))
+      toolbarActions = List(button(cls := "btn btn-add", "+ Add", onClick --> (_ => panel.open(Creating))))
     )
   }
 
