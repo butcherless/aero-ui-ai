@@ -7,7 +7,8 @@ import org.scalajs.dom
 import scala.concurrent.Future
 import scala.concurrent.Promise
 
-/** The open form belongs to the user: a slow request from an earlier form may not replace it. */
+/** The open form belongs to the user: neither a slow request from an earlier form nor a repeated click may replace it.
+  */
 class EntityCrudPageFormSpec extends PageSpec {
 
   private case class Item(id: String, name: String)
@@ -87,5 +88,26 @@ class EntityCrudPageFormSpec extends PageSpec {
       _ = create.success(Item("it", "Italy"))
       _ <- waitFor("the created row")(rowsText(root).contains("Italy"))
     } yield typedName(root) shouldBe "Portugal"
+  }
+
+  it("keeps what was typed when the row being edited is clicked again") {
+    val root = buildPage(pending, pending, pending)
+
+    waitFor("the list")(rowsText(root).contains("Spain")).map { _ =>
+      clickRow(root, "Spain")
+      typeInto(formInput(root, "Name"), "España")
+      clickRow(root, "Spain")
+      typedName(root) shouldBe "España"
+    }
+  }
+
+  it("keeps what was typed when + Add is clicked again") {
+    val root = buildPage(pending, pending, pending)
+
+    click(root, "+ Add")
+    typeInto(formInput(root, "Name"), "Portugal")
+    click(root, "+ Add")
+
+    typedName(root) shouldBe "Portugal"
   }
 }

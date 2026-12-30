@@ -37,4 +37,15 @@ class RoutesPageAssociationsSpec extends PageSpec {
       _ <- waitFor("the new row")(rowsText(root).contains("LHR"))
     } yield root.querySelector("tbody tr.selected").textContent should include("BCN")
   }
+
+  it("keeps what was typed for a new route when + Add is clicked again") {
+    val _ = FakeBackend.install(_ => Future.successful(200 -> routes))
+    val root = renderRoot(RoutesPage())
+
+    click(root, "+ Add")
+    typeInto(formInput(root, "Distance (km)"), "500")
+    click(root, "+ Add")
+
+    formInput(root, "Distance (km)").value shouldBe "500"
+  }
 }
