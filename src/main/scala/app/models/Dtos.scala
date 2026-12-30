@@ -10,21 +10,32 @@ case class UpdateCountryRequest(name: String) derives ReadWriter
 
 // -- Airports --
 
-case class AirportDto(iata: String, icaoCode: String, name: String, city: String) derives ReadWriter
+case class AirportDto(
+    iata: String,
+    icaoCode: String,
+    name: String,
+    city: String,
+    latitude: Double,
+    longitude: Double
+) derives ReadWriter
 
 case class CreateAirportRequest(
     iata: String,
     icaoCode: String,
     name: String,
     city: String,
-    countryCode: String
+    countryCode: String,
+    latitude: Double,
+    longitude: Double
 ) derives ReadWriter
 
 case class UpdateAirportRequest(
     icaoCode: String,
     name: String,
     city: String,
-    countryCode: String
+    countryCode: String,
+    latitude: Double,
+    longitude: Double
 ) derives ReadWriter
 
 // -- Airlines --

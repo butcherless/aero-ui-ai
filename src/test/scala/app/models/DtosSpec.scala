@@ -56,7 +56,7 @@ class DtosSpec extends AnyFunSpec with Matchers {
 
   describe("AirportDto") {
     it("round-trips through JSON") {
-      val airport = AirportDto("MAD", "LEMD", "Adolfo Suárez Madrid-Barajas", "Madrid")
+      val airport = AirportDto("MAD", "LEMD", "Adolfo Suárez Madrid-Barajas", "Madrid", 40.4719, -3.5626)
       read[AirportDto](write(airport)) shouldBe airport
     }
   }

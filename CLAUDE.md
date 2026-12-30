@@ -84,4 +84,4 @@ There's no official Laminar testing library, so the suite mirrors Laminar's unpu
 - `testkit/LaminarMountSpec`/`LaminarAsyncMountSpec` mount elements with Laminar's `render(...)`, not domtestutils' `mount()`, which doesn't activate Signal/Var reactivity.
 - Don't introduce domtestutils' `expectNode(...)`: it needs glue that only exists in Laminar's unpublished test sources.
 - jsdom has no `fetch`, so by default every request under test fails as an unreachable backend. `RoutesPageSpec`, `LoginPageSpec` and `TopBarQuickLookupSpec` rely on that.
-- To test a page against a backend that answers, extend `testkit/PageSpec` and install a `testkit/FakeBackend`: it stands in for `fetch`, records the requests, and can hold a response back to test late ones. `PageSpec` uninstalls it after each test.
+- To test a page against a backend that answers, extend `testkit/PageSpec` and install a `testkit/FakeBackend`: it stands in for `fetch`, records the requests, and can hold a response back to test late ones (see `AirportsPageSpec`). `PageSpec` uninstalls it after each test.

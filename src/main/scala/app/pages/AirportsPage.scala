@@ -13,17 +13,32 @@ import app.models.CreateAirportRequest
 import app.models.UpdateAirportRequest
 import com.raquo.laminar.api.L.*
 
+import scala.concurrent.Future
 import scala.util.Failure
 import scala.util.Success
+import scala.util.Try
 
 object AirportsPage {
 
   private val sampleData = List(
-    AirportDto("MAD", "LEMD", "Adolfo Suárez Madrid-Barajas", "Madrid"),
-    AirportDto("BCN", "LEBL", "Barcelona-El Prat", "Barcelona"),
-    AirportDto("LHR", "EGLL", "London Heathrow", "London"),
-    AirportDto("CDG", "LFPG", "Paris Charles de Gaulle", "Paris")
+    AirportDto("MAD", "LEMD", "Adolfo Suárez Madrid-Barajas", "Madrid", 40.4719, -3.5626),
+    AirportDto("BCN", "LEBL", "Barcelona-El Prat", "Barcelona", 41.2971, 2.0785),
+    AirportDto("LHR", "EGLL", "London Heathrow", "London", 51.4706, -0.4619),
+    AirportDto("CDG", "LFPG", "Paris Charles de Gaulle", "Paris", 49.0128, 2.55)
   )
+
+  /** The coordinate in `field`, in decimal degrees between -`limit` and `limit`, or a failure with what to show. */
+  private def coordinate(name: String, field: Var[String], limit: Int): Try[Double] =
+    field.trimmed.toDoubleOption
+      .filter(_.abs <= limit)
+      .toRight(new IllegalArgumentException(s"$name must be a number between -$limit and $limit (e.g. 40.4719)."))
+      .toTry
+
+  private def coordinates(latitudeVar: Var[String], longitudeVar: Var[String]): Try[(Double, Double)] =
+    for {
+      latitude <- coordinate("Latitude", latitudeVar, 90)
+      longitude <- coordinate("Longitude", longitudeVar, 180)
+    } yield (latitude, longitude)
 
   private def editForm(
       item: AirportDto,
@@ -34,6 +49,8 @@ object AirportsPage {
     val icaoVar = Var(item.icaoCode)
     val nameVar = Var(item.name)
     val cityVar = Var(item.city)
+    val latitudeVar = Var(item.latitude.toString)
+    val longitudeVar = Var(item.longitude.toString)
     val countryCodeVar = Var("")
     val errVar = Var(Option.empty[String])
 
@@ -43,8 +60,20 @@ object AirportsPage {
       case Failure(_) => errVar.set(Some("Couldn't load this airport's country. Enter it before saving."))
     }
 
-    def request(): UpdateAirportRequest =
-      UpdateAirportRequest(icaoVar.trimmed, nameVar.trimmed, cityVar.trimmed, countryCodeVar.code)
+    def request(latitude: Double, longitude: Double): UpdateAirportRequest =
+      UpdateAirportRequest(
+        icaoVar.trimmed,
+        nameVar.trimmed,
+        cityVar.trimmed,
+        countryCodeVar.code,
+        latitude,
+        longitude
+      )
+
+    def save(): Future[AirportDto] =
+      Future.fromTry(coordinates(latitudeVar, longitudeVar)).flatMap {
+        case (latitude, longitude) => AirportsApi.update(item.iata, request(latitude, longitude))
+      }
 
     EntityForm.edit(
       "Selected airport",
@@ -53,9 +82,11 @@ object AirportsPage {
         FormField.text("ICAO", icaoVar),
         FormField.text("Name", nameVar),
         FormField.text("City", cityVar),
+        FormField.text("Latitude", latitudeVar),
+        FormField.text("Longitude", longitudeVar),
         FormField.text("Country (ISO code)", countryCodeVar, "ES")
       ),
-      save = () => AirportsApi.update(item.iata, request()),
+      save,
       delete = () => AirportsApi.delete(item.iata),
       onSaved,
       onDeleted,
@@ -69,10 +100,25 @@ object AirportsPage {
     val icaoVar = Var("")
     val nameVar = Var("")
     val cityVar = Var("")
+    val latitudeVar = Var("")
+    val longitudeVar = Var("")
     val countryCodeVar = Var("")
 
-    def request(): CreateAirportRequest =
-      CreateAirportRequest(iataVar.code, icaoVar.code, nameVar.trimmed, cityVar.trimmed, countryCodeVar.code)
+    def request(latitude: Double, longitude: Double): CreateAirportRequest =
+      CreateAirportRequest(
+        iataVar.code,
+        icaoVar.code,
+        nameVar.trimmed,
+        cityVar.trimmed,
+        countryCodeVar.code,
+        latitude,
+        longitude
+      )
+
+    def save(): Future[AirportDto] =
+      Future.fromTry(coordinates(latitudeVar, longitudeVar)).flatMap {
+        case (latitude, longitude) => AirportsApi.create(request(latitude, longitude))
+      }
 
     EntityForm.create(
       "New airport",
@@ -81,9 +127,11 @@ object AirportsPage {
         FormField.text("ICAO", icaoVar, "LEMD"),
         FormField.text("Name", nameVar, "Adolfo Suárez Madrid-Barajas"),
         FormField.text("City", cityVar, "Madrid"),
+        FormField.text("Latitude", latitudeVar, "40.4719"),
+        FormField.text("Longitude", longitudeVar, "-3.5626"),
         FormField.text("Country (ISO code)", countryCodeVar, "ES")
       ),
-      () => AirportsApi.create(request()),
+      save,
       onCreated,
       onCancel
     )
