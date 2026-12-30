@@ -39,7 +39,7 @@ object LoginPage {
         case Success(response) =>
           savingVar.set(false)
           Session.store(username, response)
-          // Deep-linking to a protected page falls out for free (App.scala's contentSignal keeps
+          // Deep-linking to a protected page falls out for free (App.scala's content signal keeps
           // pointing at whatever AppRouter.currentPageSignal already was) — but if the user landed
           // here by URL (or a session-expiry redirect) while sitting *on* /login itself, that path
           // never changes on its own, so the URL bar would otherwise stay stuck at /login even

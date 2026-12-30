@@ -22,8 +22,14 @@ object App {
 
   def main(args: Array[String]): Unit = {
     Http.install(SessionAuth)
+    render(dom.document.getElementById("app-container"), root())
+  }
 
-    val contentSignal: Signal[HtmlElement] = AppRouter.currentPageSignal.map {
+  /** The whole UI: the login page, or the page the router points at once logged in. */
+  private[app] def root(): HtmlElement = {
+    // Built anew for each login: a stopped signal keeps its last element, so sharing one would bring the previous
+    // session's page back, open form and search text included.
+    def content(): Signal[HtmlElement] = AppRouter.currentPageSignal.map {
       case Page.Countries => CountriesPage()
       case Page.Airports => AirportsPage()
       case Page.Airlines => AirlinesPage()
@@ -47,11 +53,10 @@ object App {
     // (isAuthenticated flipping), not on every page nav — Layout's own `child <-- content` keeps
     // handling page-to-page swaps exactly as before.
     val appSignal: Signal[HtmlElement] = Session.isAuthenticated.map {
-      case true => Layout(contentSignal)
+      case true => Layout(content())
       case false => LoginPage()
     }
 
-    val containerNode = dom.document.getElementById("app-container")
-    render(containerNode, div(child <-- appSignal))
+    div(child <-- appSignal)
   }
 }
