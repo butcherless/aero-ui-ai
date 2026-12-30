@@ -6,7 +6,23 @@ import org.scalatest.funspec.AnyFunSpec
 import org.scalatest.matchers.should.Matchers
 import upickle.default.write
 
+import scala.scalajs.js
+
 class SessionSpec extends AnyFunSpec with Matchers {
+
+  /** Makes `window.localStorage` throw, as a browser set to block all site data does. */
+  private def withBlockedStorage(test: => Unit): Unit = {
+    val original = js.Object.getOwnPropertyDescriptor(dom.window, "localStorage")
+    val blocked = js.Dynamic.literal(
+      configurable = true,
+      get = (() => js.special.`throw`(new js.Error("SecurityError"))): js.Function0[Any]
+    )
+    js.Object.defineProperty(dom.window, "localStorage", blocked.asInstanceOf[js.PropertyDescriptor])
+    try test
+    finally {
+      val _ = js.Object.defineProperty(dom.window, "localStorage", original)
+    }
+  }
 
   describe("store / clear") {
     it("stores the token, tokenType, username, and a computed expiresAt, then clears them") {
@@ -41,6 +57,18 @@ class SessionSpec extends AnyFunSpec with Matchers {
       Session.token shouldBe None
       Session.loadFromStorage() shouldBe Some(newer)
       dom.window.localStorage.removeItem("aero-ui-session")
+    }
+  }
+
+  describe("when the browser blocks storage") {
+    it("works in memory") {
+      withBlockedStorage {
+        Session.loadFromStorage() shouldBe None
+        Session.store("admin", LoginResponse("tok-123", "Bearer", 3600))
+        Session.token shouldBe Some("tok-123")
+        Session.clear()
+        Session.token shouldBe None
+      }
     }
   }
 

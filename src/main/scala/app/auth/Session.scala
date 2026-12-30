@@ -12,7 +12,8 @@ import scala.util.Try
 case class SessionData(token: String, tokenType: String, username: String, expiresAt: Long) derives ReadWriter
 
 /** Client-side auth session: the token, when it expires, and who's logged in. Persisted to `localStorage` so a page
-  * refresh doesn't force a fresh login before the token's natural expiry.
+  * refresh doesn't force a fresh login before the token's natural expiry. If the browser blocks site storage, which
+  * makes every access to it throw, the session lives in memory only.
   */
 object Session {
 
@@ -25,7 +26,7 @@ object Session {
     stored().filter(_.expiresAt > System.currentTimeMillis())
 
   private def stored(): Option[SessionData] =
-    Option(dom.window.localStorage.getItem(storageKey)).flatMap(json => Try(read[SessionData](json)).toOption)
+    Try(Option(dom.window.localStorage.getItem(storageKey)).map(read[SessionData](_))).toOption.flatten
 
   val sessionVar: Var[Option[SessionData]] = Var(loadFromStorage())
   val signal: Signal[Option[SessionData]] = sessionVar.signal
@@ -41,13 +42,15 @@ object Session {
       System.currentTimeMillis() + response.expiresIn.toLong * 1000
     )
     sessionVar.set(Some(data))
-    dom.window.localStorage.setItem(storageKey, write(data))
+    val _ = Try(dom.window.localStorage.setItem(storageKey, write(data)))
   }
 
   /** Ends this tab's session. The stored one goes with it, unless another tab has logged in again and replaced it. */
   def clear(): Unit = {
     val ended = token
     sessionVar.set(None)
-    if (stored().map(_.token) == ended) dom.window.localStorage.removeItem(storageKey)
+    if (stored().map(_.token) == ended) {
+      val _ = Try(dom.window.localStorage.removeItem(storageKey))
+    }
   }
 }
