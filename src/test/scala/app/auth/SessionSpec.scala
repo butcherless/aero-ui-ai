@@ -24,6 +24,26 @@ class SessionSpec extends AnyFunSpec with Matchers {
     }
   }
 
+  describe("clear") {
+    it("removes its own session from storage") {
+      Session.store("admin", LoginResponse("tok-mine", "Bearer", 3600))
+      Session.clear()
+      dom.window.localStorage.getItem("aero-ui-session") shouldBe null
+    }
+
+    it("keeps the session another tab has stored since") {
+      Session.store("admin", LoginResponse("tok-old", "Bearer", 3600))
+      val newer = SessionData("tok-new", "Bearer", "admin", expiresAt = System.currentTimeMillis() + 60000)
+      dom.window.localStorage.setItem("aero-ui-session", write(newer))
+
+      Session.clear()
+
+      Session.token shouldBe None
+      Session.loadFromStorage() shouldBe Some(newer)
+      dom.window.localStorage.removeItem("aero-ui-session")
+    }
+  }
+
   describe("loadFromStorage") {
     it("discards an already-expired stored session") {
       val expired = SessionData("tok", "Bearer", "admin", expiresAt = System.currentTimeMillis() - 1000)

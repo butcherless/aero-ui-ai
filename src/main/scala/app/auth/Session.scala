@@ -22,9 +22,10 @@ object Session {
   // directly — Session is a module-level singleton, so its one real init-time load can't otherwise
   // be re-triggered mid-test-run to observe this behavior.
   private[auth] def loadFromStorage(): Option[SessionData] =
-    Option(dom.window.localStorage.getItem(storageKey))
-      .flatMap(json => Try(read[SessionData](json)).toOption)
-      .filter(_.expiresAt > System.currentTimeMillis())
+    stored().filter(_.expiresAt > System.currentTimeMillis())
+
+  private def stored(): Option[SessionData] =
+    Option(dom.window.localStorage.getItem(storageKey)).flatMap(json => Try(read[SessionData](json)).toOption)
 
   val sessionVar: Var[Option[SessionData]] = Var(loadFromStorage())
   val signal: Signal[Option[SessionData]] = sessionVar.signal
@@ -43,8 +44,10 @@ object Session {
     dom.window.localStorage.setItem(storageKey, write(data))
   }
 
+  /** Ends this tab's session. The stored one goes with it, unless another tab has logged in again and replaced it. */
   def clear(): Unit = {
+    val ended = token
     sessionVar.set(None)
-    dom.window.localStorage.removeItem(storageKey)
+    if (stored().map(_.token) == ended) dom.window.localStorage.removeItem(storageKey)
   }
 }
