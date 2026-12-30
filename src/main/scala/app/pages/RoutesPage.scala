@@ -10,6 +10,7 @@ import app.components.EntityTable
 import app.components.FormActions
 import app.components.FormField
 import app.components.FormValues.*
+import app.components.LatestRequest
 import app.components.MasterDetailShell
 import app.components.PagedLoader
 import app.models.AirlineDto
@@ -84,15 +85,21 @@ object RoutesPage {
     val newIcaoVar = Var("")
     val subErrVar = Var(Option.empty[String])
 
-    def reload(): Unit =
-      RoutesApi.airlinesOperating(route.originIata, route.destinationIata).onComplete {
-        case Success(list) =>
-          airlinesVar.set(list)
-          subErrVar.set(None)
-        case Failure(ex) =>
-          airlinesVar.set(Nil)
-          subErrVar.set(Some(Http.errorMessage(ex)))
+    val requests = LatestRequest()
+
+    def reload(): Unit = {
+      val isLatest = requests.start()
+      RoutesApi.airlinesOperating(route.originIata, route.destinationIata).onComplete { result =>
+        if (isLatest()) result match {
+          case Success(list) =>
+            airlinesVar.set(list)
+            subErrVar.set(None)
+          case Failure(ex) =>
+            airlinesVar.set(Nil)
+            subErrVar.set(Some(Http.errorMessage(ex)))
+        }
       }
+    }
     reload()
 
     def add(): Unit = {

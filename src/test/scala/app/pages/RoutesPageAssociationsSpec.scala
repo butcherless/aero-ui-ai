@@ -3,6 +3,7 @@ package app.pages
 import app.testkit.FakeBackend
 import app.testkit.FakeRequest
 import app.testkit.PageSpec
+import org.scalajs.dom
 
 import scala.concurrent.Future
 import scala.concurrent.Promise
@@ -16,6 +17,37 @@ class RoutesPageAssociationsSpec extends PageSpec {
 
   private def airlines(codes: String*): (Int, String) =
     200 -> codes.map(c => s"""{"icao":"$c","name":"$c"}""").mkString("[", ",", "]")
+
+  private def chips(root: dom.html.Element): List[String] =
+    toList(root.querySelectorAll(".chip")).map(_.textContent.take(3))
+
+  it("ignores a slower, older list of a route's airlines") {
+    val afterAdding = Promise[(Int, String)]()
+    val afterRemoving = Promise[(Int, String)]()
+    val lists = Iterator(Future.successful(airlines("IBE")), afterAdding.future, afterRemoving.future)
+    val backend = FakeBackend.install {
+      case FakeRequest("GET", url, _, _) if url.endsWith("/airlines") => lists.next()
+      case FakeRequest("GET", _, _, _) => Future.successful(200 -> routes)
+      case _ => Future.successful(204 -> "")
+    }
+    def listRequests: Int = backend.requests.count(r => r.method == "GET" && r.url.endsWith("/airlines"))
+    val root = renderRoot(RoutesPage())
+
+    for {
+      _ <- waitFor("the routes")(rowsText(root).contains("TFN"))
+      _ = clickRow(root, "TFN")
+      _ <- waitFor("the airlines")(chips(root) == List("IBE"))
+      _ = typeInto(toolbarBox(root, "Airline ICAO"), "AEA")
+      _ = click(root, "Associate")
+      _ <- waitFor("the reload after adding")(listRequests == 2)
+      _ = click(root, "✕")
+      _ <- waitFor("the reload after removing")(listRequests == 3)
+      _ = afterRemoving.success(airlines("AEA"))
+      _ <- waitFor("the newest list")(chips(root) == List("AEA"))
+      _ = afterAdding.success(airlines("AEA", "IBE"))
+      _ <- delay(50)
+    } yield chips(root) shouldBe List("AEA")
+  }
 
   it("doesn't open a route created slowly over the one selected meanwhile") {
     val creation = Promise[(Int, String)]()
