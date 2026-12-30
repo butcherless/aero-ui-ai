@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the two long-running dev processes documented in CLAUDE.md's "Development" section
+# Starts the two long-running dev processes documented in CLAUDE.md's "Commands" section
 # (sbt ~fastLinkJS in watch mode, and the Vite dev server) in the background, so they don't need
 # two dedicated terminals. Use scripts/stop-dev.sh to stop them.
 set -euo pipefail
